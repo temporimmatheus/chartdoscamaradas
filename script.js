@@ -3,16 +3,18 @@
   const Core = ChartCore;
   const client = LastfmClient.createClient({ apiKey: '8b2854f4f61653b88a4161656c020b46' });
   const $ = id => document.getElementById(id);
-  const ui = Object.fromEntries(['chart-form','settings-fields','username','period','cols','rows','fetch-btn','export-btn','status','error','retry-btn','chart-grid','chart-container','chart-summary','chart-user','chart-meta','empty-state','empty-title','empty-description','view-fit','view-detail','loading-indicator','export-info','cancel-export','share-btn','site-share-btn','album-dialog','close-dialog','album-cover','album-rank','album-title','album-artist','album-plays','album-link'].map(id => [id, $(id)]));
+  const ui = Object.fromEntries(['chart-form','settings-fields','username','period','cols','rows','fetch-btn','export-btn','status','error','retry-btn','chart-grid','chart-stage','chart-container','chart-summary','chart-user','chart-meta','empty-state','empty-title','empty-description','loading-indicator','export-info','cancel-export','share-btn','site-share-btn','album-dialog','close-dialog','album-cover','album-rank','album-title','album-artist','album-plays','album-link'].map(id => [id, $(id)]));
   const gate = Core.createRequestGate();
   const state = { snapshot: null, loading: false, exporting: false, exportController: null,
-    view: 'fit', cards: new Map(), download: null };
+    cards: new Map(), download: null };
+  const zoom = ChartZoom.createZoom({ viewport: ui['chart-container'], stage: ui['chart-stage'], content: ui['chart-grid'] });
+  let dialogReturn = null;
   const integerFormat = new Intl.NumberFormat('pt-BR');
   const rawConfig = () => ({ username: ui.username.value, period: ui.period.value, cols: ui.cols.value, rows: ui.rows.value });
   const getConfig = () => Core.config(rawConfig());
 
   function preferences() {
-    try { localStorage.setItem('chartgen.preferences.v2', JSON.stringify({ ...rawConfig(), view: state.view })); } catch { /* Storage may be unavailable in private mode. */ }
+    try { localStorage.setItem('chartgen.preferences.v2', JSON.stringify(rawConfig())); } catch { /* Storage may be unavailable in private mode. */ }
   }
   function message(text) { ui.status.textContent = text; }
   function clearError() { ui.error.hidden = true; ui.error.textContent = ''; ui['retry-btn'].hidden = true; }
@@ -45,17 +47,6 @@
     ui['empty-title'].textContent = title; ui['empty-description'].textContent = description;
     ui['empty-state'].hidden = false; ui['chart-grid'].hidden = true;
   }
-  function clearResult(title = 'Nenhum chart gerado', description = 'Preencha seu usuário e clique em Gerar chart.') {
-    state.snapshot = null; state.cards.clear(); ui['chart-grid'].replaceChildren();
-    ui['chart-summary'].hidden = true; clearDownload(); empty(title, description);
-  }
-  function setView(view) {
-    state.view = view === 'detail' ? 'detail' : 'fit';
-    ui['chart-container'].dataset.view = state.view;
-    ui['view-fit'].setAttribute('aria-pressed', String(state.view === 'fit'));
-    ui['view-detail'].setAttribute('aria-pressed', String(state.view === 'detail'));
-    preferences();
-  }
   function validation(focus = false) {
     ui.username.removeAttribute('aria-invalid');
     for (const field of [ui.cols, ui.rows]) {
@@ -77,7 +68,7 @@
     const button = document.createElement('button'); button.className = 'album-card'; button.type = 'button';
     button.setAttribute('aria-label', `${album.rank}. ${album.name}, ${album.artist}. Ver detalhes.`);
     button.title = `${album.name} — ${album.artist}`;
-    button.addEventListener('click', () => details(album));
+    button.addEventListener('click', () => details(album, button));
     const cover = document.createElement('span'); cover.className = 'cover';
     const record = document.createElement('span'); record.className = 'cover-record'; record.setAttribute('aria-hidden', 'true'); cover.append(record);
     if (album.image) {
@@ -101,6 +92,7 @@
     ui['chart-meta'].textContent = `${Core.PERIODS[snapshot.period]} · ${snapshot.cols} × ${snapshot.rows} · ${integerFormat.format(shown)} ${shown === 1 ? 'álbum' : 'álbuns'}`;
     if (!shown) {
       ui['chart-grid'].replaceChildren(); state.cards.clear();
+      ui['chart-stage'].hidden = true;
       empty('Nenhum álbum neste período', 'Escolha outro período ou confira se este perfil tem scrobbles de álbuns.');
       return;
     }
@@ -120,7 +112,7 @@
     ui['chart-grid'].replaceChildren(fragment);
     ui['chart-container'].style.setProperty('--cols', snapshot.cols);
     ui['chart-container'].dataset.dense = String(snapshot.cols > 7);
-    ui['chart-grid'].hidden = false; ui['empty-state'].hidden = true;
+    ui['chart-stage'].hidden = false; ui['chart-grid'].hidden = false; ui['empty-state'].hidden = true;
   }
   async function loadChart({ focus = false, refresh = false } = {}) {
     if (state.exporting) return;
@@ -136,6 +128,8 @@
       if (!gate.isCurrent(ticket)) return;
       state.snapshot = { ...config, albums: result.albums, total: result.total };
       render(state.snapshot);
+      zoom.setAvailable(state.snapshot.albums.length > 0);
+      zoom.reset();
       if (!result.albums.length) message('Nenhum álbum encontrado neste período.');
       else if (result.albums.length < config.limit) message(`${result.albums.length} álbuns encontrados. Os espaços restantes ficarão vazios.`);
       else message(`${result.albums.length} álbuns carregados.${result.cached ? ' Resultado recente reutilizado.' : ''}`);
@@ -146,7 +140,6 @@
       }
     } catch (error) {
       if (!gate.isCurrent(ticket)) return;
-      clearResult('Não foi possível carregar o chart', 'Confira a mensagem de erro e tente novamente.');
       message('A busca não foi concluída.'); showError(error.message, true);
     } finally {
       if (gate.active() === ticket) { gate.finish(ticket); state.loading = false; controls(); }
@@ -167,7 +160,7 @@
     if (state.snapshot && Core.identity(state.snapshot) === Core.identity(config)) loadChart();
     else { gate.cancel(); state.loading = false; controls(); message('Clique em Gerar chart para carregar esta configuração.'); }
   }
-  function details(album) {
+  function details(album, trigger) {
     ui['album-rank'].textContent = `ÁLBUM #${album.rank}`;
     ui['album-title'].textContent = album.name; ui['album-artist'].textContent = album.artist;
     ui['album-plays'].textContent = `${integerFormat.format(album.playcount)} scrobbles neste período`;
@@ -176,7 +169,27 @@
     const image = ui['album-cover']; image.hidden = true; image.removeAttribute('src');
     image.onload = () => { image.hidden = false; }; image.onerror = () => { image.hidden = true; };
     if (album.image) image.src = album.image;
+    const bodyStyle = document.body.style;
+    dialogReturn = {
+      trigger,
+      x: window.scrollX,
+      y: window.scrollY,
+      bodyStyle: { position: bodyStyle.position, top: bodyStyle.top, left: bodyStyle.left, width: bodyStyle.width }
+    };
+    bodyStyle.position = 'fixed';
+    bodyStyle.top = `${-dialogReturn.y}px`;
+    bodyStyle.left = `${-dialogReturn.x}px`;
+    bodyStyle.width = '100%';
     ui['album-dialog'].showModal();
+  }
+  function restoreDialogContext() {
+    if (!dialogReturn) return;
+    const saved = dialogReturn;
+    dialogReturn = null;
+    Object.assign(document.body.style, saved.bodyStyle);
+    window.scrollTo(saved.x, saved.y);
+    saved.trigger?.focus({ preventScroll: true });
+    window.scrollTo(saved.x, saved.y);
   }
   async function exportChart(action = 'download') {
     if (state.exporting || state.loading || !selectionMatches() || !state.snapshot?.albums.length) return;
@@ -233,11 +246,10 @@
     if (state.exporting) return;
     ui.cols.value = ui.rows.value = button.dataset.size; sizeEdited();
   }));
-  ui['view-fit'].addEventListener('click', () => setView('fit'));
-  ui['view-detail'].addEventListener('click', () => setView('detail'));
   ui['export-btn'].addEventListener('click', () => exportChart('download'));
   ui['cancel-export'].addEventListener('click', () => state.exportController?.abort());
   ui['close-dialog'].addEventListener('click', () => ui['album-dialog'].close());
+  ui['album-dialog'].addEventListener('close', restoreDialogContext);
   ui['album-dialog'].addEventListener('click', event => { if (event.target === ui['album-dialog']) {
     const rect = ui['album-dialog'].getBoundingClientRect();
     if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) ui['album-dialog'].close();
@@ -261,7 +273,7 @@
   let saved;
   try { saved = Core.readPreferences(localStorage); } catch { saved = Core.readPreferences({ getItem: () => null }); }
   ui.username.value = saved.username; ui.period.value = saved.period; ui.cols.value = saved.cols; ui.rows.value = saved.rows;
-  setView(saved.view); controls();
+  controls();
   window.addEventListener('pagehide', () => { gate.cancel(); state.exportController?.abort(); clearDownload(); });
   // Restore interactive controls when a browser resumes this page from its back/forward cache.
   window.addEventListener('pageshow', event => { if (event.persisted) { state.loading = false; controls(); } });
