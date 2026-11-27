@@ -82,6 +82,8 @@
     const cancel = () => covers.abort();
     signal?.addEventListener('abort', cancel, { once: true });
     const deadline = setTimeout(cancel, imageBudgetMs);
+    const imagePromises = new Map();
+    const remainingUses = new Map();
     try {
       ctx.scale(scale, scale);
       ctx.fillStyle = '#fbf2f6'; ctx.fillRect(0, 0, logicalWidth, logicalHeight);
@@ -90,6 +92,9 @@
       ctx.font = '15px system-ui, sans-serif'; ctx.fillStyle = '#79616e';
       ctx.fillText(fitText(ctx, Core.PERIODS[snapshot.period], logicalWidth - margin * 2), margin, margin + 62);
       const albums = snapshot.albums.slice(0, snapshot.cols * snapshot.rows);
+      for (const album of albums) if (album.image) {
+        remainingUses.set(album.image, (remainingUses.get(album.image) || 0) + 1);
+      }
       const position = index => ({ x: margin + (index % snapshot.cols) * (cell + gap),
         y: margin + header + Math.floor(index / snapshot.cols) * (cell + text + gap) });
       for (let index = 0; index < snapshot.cols * snapshot.rows; index++) {
@@ -116,8 +121,15 @@
           if (signal?.aborted) throw abortError();
           const index = next++, album = albums[index];
           let image = null;
-          if (!covers.signal.aborted && album.image) {
-            try { image = await imageLoader(album.image, covers.signal); } catch { image = null; }
+          if (album.image) {
+            let pending = imagePromises.get(album.image);
+            if (!pending) {
+              try { pending = covers.signal.aborted ? Promise.resolve(null) : Promise.resolve(imageLoader(album.image, covers.signal)); }
+              catch { pending = Promise.resolve(null); }
+              pending = pending.catch(() => null);
+              imagePromises.set(album.image, pending);
+            }
+            image = await pending;
           }
           if (signal?.aborted) throw abortError();
           if (image) {
@@ -125,8 +137,14 @@
             const width = image.naturalWidth || image.width, height = image.naturalHeight || image.height;
             const side = Math.min(width, height);
             ctx.drawImage(image, (width - side) / 2, (height - side) / 2, side, side, x, y, cell, cell);
-            image.close?.();
           } else missing++;
+          if (album.image) {
+            const uses = remainingUses.get(album.image) - 1;
+            if (uses <= 0) {
+              remainingUses.delete(album.image); imagePromises.delete(album.image);
+              image?.close?.();
+            } else remainingUses.set(album.image, uses);
+          }
           onProgress(++done, albums.length);
         }
       };
@@ -140,6 +158,13 @@
       throw error;
     } finally {
       clearTimeout(deadline); covers.abort(); signal?.removeEventListener('abort', cancel);
+      const unresolved = await Promise.allSettled(imagePromises.values());
+      const released = new Set();
+      for (const result of unresolved) if (result.status === 'fulfilled' && result.value && !released.has(result.value)) {
+        released.add(result.value);
+        try { result.value.close?.(); } catch { /* Best-effort cleanup after cancellation or failure. */ }
+      }
+      imagePromises.clear(); remainingUses.clear();
     }
   }
 

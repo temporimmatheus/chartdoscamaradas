@@ -97,3 +97,20 @@ Roadmap: Etapas 1 a 5 concluídas e aceitas tecnicamente; Etapa 6 cancelada; Eta
 ## Atualização do roadmap — 27/11/2026 (OS-022A)
 
 Por decisão do Product Owner, o tema escuro da interface foi cancelado. A Etapa 8 passa a se chamar exclusivamente **Polimento visual** e permanece independente. O sistema de temas do chart continua cancelado; a decisão anterior e seu histórico permanecem registrados acima. Assim, o roadmap mantém a numeração original: Etapa 6 cancelada; Etapa 7, desempenho e cache, próxima; Etapa 8, polimento visual; Etapa 9, validação final. A homologação visual das etapas anteriores continua pendente.
+## Registro da Etapa 7 — desempenho e cache (OS-023 a OS-025)
+
+A OS-023 documentou o cache LRU em memória (TTL de cinco minutos, até 12 entradas e 400 álbuns por entrada) e a concorrência de seis carregamentos de imagens. O Lead decidiu preservar a arquitetura atual de cache e API. A OS-024 implementou deduplicação de carregamentos por URL em cada exportação, compartilhamento de promessas e liberação da imagem após seu último uso. Posições, dimensões, qualidade e aparência foram preservadas no escopo testado; falhas compartilhadas são tratadas. Foram adicionados quatro testes. A OS-024 registrou 57 testes aprovados.
+
+A OS-025 reproduziu sete cenários sintéticos, confirmou o ciclo de vida dos recursos e não identificou defeito funcional diretamente relacionado. Resultado: aprovado com ressalvas; 57 testes aprovados e `git diff --check` aprovado.
+
+| Caso | Álbuns | URLs únicas | Loader antes | Loader depois | Redução |
+|---|---:|---:|---:|---:|---:|
+| P01 | 9 | 9 | 9 | 9 | 0% |
+| P02 | 25 | 25 | 25 | 25 | 0% |
+| P03 | 100 | 100 | 100 | 100 | 0% |
+| P04 | 25 | 20 | 25 | 20 | 20% |
+| P05 | 100 | 50 | 100 | 50 | 50% |
+| P06 | 100 | 10 | 100 | 10 | 90% |
+| P07 | 100 | 1 | 100 | 1 | 99% |
+
+Essas contagens representam chamadas ao loader nos cenários sintéticos, não tráfego HTTP ou tempo real de exportação. Permanecem pendentes validação em navegador, medição de ganhos reais de velocidade e memória, frequência de URLs repetidas no uso cotidiano e teste dedicado de isolamento entre exportações simultâneas. A Etapa 7 está implementada e aceita tecnicamente no escopo verificado, aguardando versionamento.

@@ -122,6 +122,40 @@ O sistema de temas para a composição exportada foi cancelado. O chart mantém 
 - OS-021B: cancelada por decisão de produto.
 - OS-021C: alterações experimentais removidas e retorno ao Checkpoint 03; suíte final com 53 testes aprovados e nenhuma falha.
 
+## Etapa 7 — desempenho e cache
+
+### Diagnóstico e decisões
+
+- OS-023 registrou o cache LRU em memória, TTL de cinco minutos, capacidade de 12 entradas e até 400 álbuns por entrada.
+- A exportação já limita a seis os carregamentos simultâneos de imagens. Foram identificadas chamadas redundantes quando URLs se repetem.
+- Decisão do Lead: preservar a arquitetura atual de cache e API.
+
+### Implementação e qualificação
+
+- OS-024 implementou deduplicação de carregamentos por URL em cada exportação, compartilhamento de promessas, contagem de usos e liberação de imagens após o último uso.
+- Preservação de posições, dimensões, qualidade e aparência no escopo testado; falhas compartilhadas tratadas; quatro testes adicionados.
+- OS-024 registrou 57 testes aprovados. OS-025 reproduziu sete cenários sintéticos e confirmou o benchmark e o ciclo de vida dos recursos; não identificou defeitos funcionais relacionados. Qualificação aprovada com ressalvas, 57 testes aprovados e `git diff --check` aprovado.
+
+| Caso | Álbuns | URLs únicas | Loader antes | Loader depois | Redução |
+|---|---:|---:|---:|---:|---:|
+| P01 | 9 | 9 | 9 | 9 | 0% |
+| P02 | 25 | 25 | 25 | 25 | 0% |
+| P03 | 100 | 100 | 100 | 100 | 0% |
+| P04 | 25 | 20 | 25 | 20 | 20% |
+| P05 | 100 | 50 | 100 | 50 | 50% |
+| P06 | 100 | 10 | 100 | 10 | 90% |
+| P07 | 100 | 1 | 100 | 1 | 99% |
+
+Os números são chamadas ao loader em cenários sintéticos; não representam tráfego HTTP nem medem o tempo real de exportação.
+
+### Limitações
+
+- Validação em navegador pendente.
+- Ganhos reais de velocidade e memória não mensurados.
+- Frequência de URLs repetidas no uso cotidiano não mensurada.
+- Isolamento entre exportações simultâneas avaliado estaticamente, sem teste dedicado.
+- Estado oficial: Etapa 7 implementada e aceita tecnicamente no escopo verificado, aguardando versionamento. Não foram repetidos testes ou benchmarks nesta atualização documental.
+
 ## Pendências preservadas
 
 - Homologação visual das Etapas 2 a 5, em desktop e mobile.
@@ -139,7 +173,7 @@ O sistema de temas para a composição exportada foi cancelado. O chart mantém 
 | Etapa | Escopo do plano | Estado |
 |---|---|---|
 | 6 | Sistema de temas para o chart exportado | Cancelada por decisão de produto |
-| 7 | Desempenho, cache e organização técnica necessária | Próxima etapa; não iniciada |
+| 7 | Desempenho, cache e organização técnica necessária | Implementada e aceita tecnicamente; aguardando versionamento |
 | 8 | Polimento visual | Não iniciada |
 | 9 | Validação desktop/mobile, tamanhos, API, exportação e acessibilidade | Não iniciada |
 
