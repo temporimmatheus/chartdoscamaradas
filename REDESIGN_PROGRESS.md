@@ -6,8 +6,10 @@ Este arquivo registra o trabalho realizado seguindo o plano de redesign vaporwav
 
 - Etapa 1: concluída.
 - Etapas 2, 3 e 4: implementadas, versionadas e aceitas tecnicamente no escopo verificado.
-- Etapa 5: implementada e aceita tecnicamente no escopo verificado; aguardando versionamento.
-- Etapas 6 a 9: não iniciadas.
+- Etapa 5: implementada, versionada e aceita tecnicamente no escopo verificado.
+- Etapa 6: cancelada por decisão de produto; nenhuma implementação experimental foi incorporada aos commits.
+- Etapa 7: próxima etapa — desempenho e cache.
+- Etapas 8 e 9: planejadas, ainda não iniciadas.
 - Homologação visual das Etapas 2 a 5: pendente.
 
 ## Etapa 1 — diagnóstico e inventário
@@ -107,9 +109,22 @@ O navegador consulta o Last.fm diretamente com uma chave de API mantida no códi
 - OS-014: controles, opções e presets 3×3, 5×5 e 10×10 preservados; padrão 5×5 mantido; contratos HTML e JavaScript preservados. Confirmada cobertura de preferências válidas, ausentes e inválidas, indisponibilidade de armazenamento e descarte de estados temporários. Módulos de lógica, zoom, exportação e Last.fm inalterados. Qualificação aprovada com ressalva de homologação visual; 53 testes aprovados.
 - Estado oficial: Etapa 5 implementada e aceita tecnicamente no escopo verificado, aguardando versionamento. A suíte não foi repetida nesta atualização documental.
 
+## Etapa 6 — cancelada por decisão de produto
+
+O sistema de temas para a composição exportada foi cancelado. O chart mantém uma identidade estética única, priorizando simplicidade, facilidade de uso e desempenho. Esta decisão não cancela o eventual tema escuro da interface geral do site, previsto para a Etapa 8. O cancelamento é uma decisão de produto e não uma reprovação definitiva da arquitetura experimental. As alterações experimentais foram removidas e o Checkpoint 03 foi restaurado; nove arquivos foram restaurados e o histórico Git foi preservado. Nenhuma implementação da Etapa 6 foi incorporada aos commits.
+
+### Histórico da decisão
+
+- OS-016: diagnóstico e proposta arquitetural.
+- OS-017 a OS-020: implementação experimental do sistema de temas; não disponível no produto.
+- OS-021: qualificação integrada identificou dois defeitos.
+- OS-021A: correções implementadas; 72 testes aprovados.
+- OS-021B: cancelada por decisão de produto.
+- OS-021C: alterações experimentais removidas e retorno ao Checkpoint 03; suíte final com 53 testes aprovados e nenhuma falha.
+
 ## Pendências preservadas
 
-- Homologação visual desktop e mobile das Etapas 2 a 5.
+- Homologação visual das Etapas 2 a 5, em desktop e mobile.
 - Navegação real por teclado e fechamento do diálogo por Escape em navegador.
 - Comportamento real de pinça e pan, geometria/limites de rolagem renderizados, seleção após gestos em dispositivos reais e preservação de rolagem, foco e escala no diálogo.
 - Verificação das safe areas e de possíveis transbordamentos.
@@ -123,9 +138,9 @@ O navegador consulta o Last.fm diretamente com uma chave de API mantida no códi
 
 | Etapa | Escopo do plano | Estado |
 |---|---|---|
-| 6 | Temas e personalização do chart exportado | Não iniciada |
-| 7 | Desempenho, cache e organização técnica necessária | Não iniciada |
-| 8 | Polimento visual, microinterações e tema escuro | Não iniciada |
+| 6 | Sistema de temas para o chart exportado | Cancelada por decisão de produto |
+| 7 | Desempenho, cache e organização técnica necessária | Próxima etapa; não iniciada |
+| 8 | Polimento visual | Não iniciada |
 | 9 | Validação desktop/mobile, tamanhos, API, exportação e acessibilidade | Não iniciada |
 
 ## Critério para atualizar este registro

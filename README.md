@@ -86,3 +86,14 @@ A OS-013 simplificou a apresentação das configurações: manteve as opções e
 A OS-013 registrou 53 testes aprovados e `git diff --check` aprovado. Na OS-014, a revisão independente confirmou controles, opções, presets 3×3, 5×5 e 10×10, padrão 5×5, contratos HTML/JavaScript e cobertura de preferências válidas, ausentes, inválidas, armazenamento indisponível e descarte de estados temporários. Os módulos de lógica, zoom, exportação e Last.fm permaneceram inalterados. A qualificação foi aprovada com ressalva de homologação visual, com 53 testes aprovados.
 
 A Etapa 5 está implementada e aceita tecnicamente no escopo verificado, aguardando versionamento. A homologação visual das Etapas 2 a 5 permanece pendente. Este registro não declara homologação concluída e não substitui os registros históricos anteriores.
+
+## Registro de decisão de produto — 27/11/2026 (OS-022)
+
+O sistema de temas da composição exportada foi cancelado por decisão do Product Owner. O chart mantém uma identidade estética única, priorizando simplicidade, facilidade de uso e desempenho. A decisão não se aplica ao eventual tema escuro da interface geral, previsto na Etapa 8.
+
+Histórico: OS-016 documentou diagnóstico e proposta arquitetural; OS-017 a OS-020 implementaram experimentalmente o sistema; OS-021 identificou dois defeitos; OS-021A implementou correções e registrou 72 testes aprovados; OS-021B foi cancelada por decisão de produto; OS-021C removeu as alterações experimentais e retornou ao Checkpoint 03, com nove arquivos restaurados, histórico Git preservado e 53 testes aprovados sem falhas. O cancelamento é uma decisão de produto, não uma reprovação definitiva da arquitetura. Nenhuma implementação experimental da Etapa 6 está incorporada aos commits.
+
+Roadmap: Etapas 1 a 5 concluídas e aceitas tecnicamente; Etapa 6 cancelada; Etapa 7 (desempenho e cache) é a próxima; Etapa 8 (polimento visual) e Etapa 9 (validação final) permanecem planejadas. A homologação visual das etapas anteriores continua pendente.
+## Atualização do roadmap — 27/11/2026 (OS-022A)
+
+Por decisão do Product Owner, o tema escuro da interface foi cancelado. A Etapa 8 passa a se chamar exclusivamente **Polimento visual** e permanece independente. O sistema de temas do chart continua cancelado; a decisão anterior e seu histórico permanecem registrados acima. Assim, o roadmap mantém a numeração original: Etapa 6 cancelada; Etapa 7, desempenho e cache, próxima; Etapa 8, polimento visual; Etapa 9, validação final. A homologação visual das etapas anteriores continua pendente.
