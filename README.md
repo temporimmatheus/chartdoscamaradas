@@ -60,3 +60,11 @@ Verificado em 19 de novembro de 2026:
 8. Conferir as capas no PNG, o link manual de salvar e o compartilhamento, quando disponível.
 
 Os dados dependem da disponibilidade do Last.fm. A chave pública da API usada pelo projeto está configurada em `script.js`.
+
+## Registro de redesign — 27/11/2026
+
+As Etapas 2 e 3 foram implementadas e aceitas tecnicamente no escopo verificado, com homologação visual pendente. A OS-001 registrou 32 testes aprovados e contratos JavaScript preservados. A revisão estática da OS-004 registrou outros 32 testes aprovados e identificou três problemas de contraste; a OS-005 corrigiu esses problemas, registrou 32 testes aprovados e `git diff --check` aprovado. A OS-006 verificou independentemente as correções de contraste e as aprovou com ressalvas.
+
+A validação visual local foi impedida pelas restrições do ambiente (OS-002); a verificação do site publicado não comprova equivalência com o código local. Permanecem pendentes: homologação visual desktop/mobile, navegação real por teclado, integridade do PNG baixado, contraste da borda do botão secundário no hover quando necessária à identificação do controle, problema preexistente de compartilhamento nativo, consistência entre cores da interface e do PNG e registro integral dos hashes dos arquivos auditados.
+
+Este registro complementa os resultados históricos de 19/11/2026 acima; não substitui nem reinterpreta aquelas verificações.

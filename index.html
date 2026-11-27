@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#fbf2f6">
+  <meta name="theme-color" content="#f6f0f5">
   <meta name="description" content="crie um chart com seus álbuns mais ouvidos no Last.fm.">
   <title>chart.fm · last.fm charts</title>
   <link rel="icon" href="favicon.ico?v=2" sizes="16x16 32x32">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=2">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=20261119-5">
+  <link rel="stylesheet" href="style.css?v=20261127-1">
   <script src="chart-core.js?v=20261119-5" defer></script>
   <script src="lastfm.js?v=20261119-5" defer></script>
   <script src="chart-export.js?v=20261119-5" defer></script>
@@ -93,9 +93,9 @@
       <section class="download-bar" aria-label="salvar chart">
         <div class="download-copy"><strong>exportar png</strong><span id="export-info"></span></div>
         <div class="download-actions">
-          <button id="export-btn" type="button" class="button export-action" disabled><span aria-hidden="true">↓</span> baixar png</button>
+          <button id="export-btn" type="button" class="button export-action" disabled><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M5 16v4h14v-4"/></svg> baixar png</button>
           <button id="cancel-export" type="button" class="button secondary" hidden>cancelar</button>
-          <button id="share-btn" type="button" class="button export-action" disabled>compartilhar</button>
+          <button id="share-btn" type="button" class="button export-action" disabled><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.6m-7.6 7 7.6 4.6"/></svg> compartilhar</button>
         </div>
       </section>
     </main>
