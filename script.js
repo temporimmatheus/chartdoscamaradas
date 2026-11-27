@@ -24,6 +24,9 @@
     if (state.download) URL.revokeObjectURL(state.download.url);
     state.download = null;
   }
+  function downloadPNG(url, filename) {
+    const link = document.createElement('a'); link.href = url; link.download = filename; link.click();
+  }
   function controls() {
     ui['fetch-btn'].disabled = state.loading || state.exporting;
     ui['settings-fields'].disabled = state.exporting;
@@ -208,15 +211,23 @@
       const filename = Core.filename(snapshot), url = URL.createObjectURL(blob);
       state.download = { blob, url, filename };
       if (action === 'share') {
-        if (!navigator.share) throw new Error('Compartilhamento de imagens não disponível neste navegador. Use Baixar PNG.');
-        const file = new File([blob], filename, { type: 'image/png' });
-        const data = navigator.canShare?.({ files: [file] }) === false
-          ? { title: 'chart generator', text: 'Meu chart do Last.fm.' }
-          : { files: [file] };
+        let canShareFile = typeof navigator.share === 'function';
+        let data;
+        if (canShareFile) {
+          try {
+            data = { files: [new File([blob], filename, { type: 'image/png' })] };
+            if (typeof navigator.canShare === 'function') canShareFile = navigator.canShare(data);
+          } catch { canShareFile = false; }
+        }
+        if (!canShareFile) {
+          downloadPNG(url, filename);
+          message(rendered.missing ? `Este navegador não compartilha imagens. PNG baixado; ${rendered.missing} capas indisponíveis foram substituídas por um disco ilustrado.` : 'Este navegador não compartilha imagens. PNG baixado.');
+          return;
+        }
         await navigator.share(data);
         message(rendered.missing ? `PNG compartilhado. ${rendered.missing} capas indisponíveis foram substituídas por um disco ilustrado.` : 'PNG compartilhado.');
       } else {
-        const link = document.createElement('a'); link.href = url; link.download = filename; link.click();
+        downloadPNG(url, filename);
         message(rendered.missing ? `PNG pronto. ${rendered.missing} capas indisponíveis foram substituídas por um disco ilustrado.` : 'PNG pronto.');
       }
     } catch (error) {

@@ -20,15 +20,15 @@ function app(exporter,navigatorOptions={}){
     const element=new Element(match[1]);element.hidden=/\bhidden\b/.test(match[2]);els[match[3]]=element;
   }
   const presets=[3,5,10].map(n=>{const b=new Element('button');b.dataset.size=String(n);return b});
-  const pending=[],window=new Element('window');window.scrollX=0;window.scrollY=0;window.scrollCalls=[];window.scrollTo=(x,y)=>{window.scrollCalls.push([x,y]);window.scrollX=x;window.scrollY=y};
+  const pending=[],createdElements=[],window=new Element('window');window.scrollX=0;window.scrollY=0;window.scrollCalls=[];window.scrollTo=(x,y)=>{window.scrollCalls.push([x,y]);window.scrollX=x;window.scrollY=y};
   const body=new Element('body');
   const preferenceWrites=[];
   window.location={href:'https://example.com/chart'};
   const context={ChartCore:Core,ChartZoom:require('../chart-zoom.js'),LastfmClient:{createClient:()=>({getAlbums:config=>new Promise((resolve,reject)=>pending.push({config,resolve,reject}))})},
-    ChartExporter:exporter||{},document:{body,getElementById:id=>els[id],querySelectorAll:()=>presets,createElement:tag=>new Element(tag),createDocumentFragment:()=>new Element('#fragment')},
+    ChartExporter:exporter||{},document:{body,getElementById:id=>els[id],querySelectorAll:()=>presets,createElement:tag=>{const element=new Element(tag);createdElements.push(element);return element},createDocumentFragment:()=>new Element('#fragment')},
     localStorage:{getItem:()=>null,setItem:(key,value)=>preferenceWrites.push([key,value])},window,navigator:navigatorOptions,URL,AbortController,DOMException,Intl,console,File,Blob};
   vm.createContext(context);vm.runInContext(fs.readFileSync(require.resolve('../script.js'),'utf8'),context);
-  els.username.value='user';return {els,pending,presets,window,body,preferenceWrites,context};
+  els.username.value='user';return {els,pending,presets,window,body,preferenceWrites,createdElements,context};
 }
 async function generate(a,count=25){a.els['chart-form'].emit('submit');assert.ok(a.pending.length);a.pending.at(-1).resolve({albums:albums(count),total:count});await tick();}
 function zoomTo(a,percent=150){
@@ -146,6 +146,57 @@ test('sharing starts a new export without downloading first',async()=>{
   assert.equal(a.els['settings-fields'].disabled,true);
   resolve({canvas:{width:10,height:10},missing:0});await tick();await tick();
   assert.equal(a.els['settings-fields'].disabled,false);
+});
+test('chart sharing uses the latest generated 3x3, 5x5, and 10x10 snapshots',async()=>{
+  const snapshots=[],shared=[];
+  const exporter={render:async snapshot=>{
+    snapshots.push({...snapshot,albums:snapshot.albums.map(album=>({...album}))});
+    const layout=Core.exportLayout(snapshot.cols,snapshot.rows,'standard');
+    const token=JSON.stringify({cols:snapshot.cols,rows:snapshot.rows,width:layout.width,height:layout.height,
+      first:snapshot.albums[0].name,last:snapshot.albums.at(-1).name});
+    return {canvas:{width:layout.width,height:layout.height,token},missing:0};
+  },toBlob:async canvas=>new Blob([canvas.token],{type:'image/png'})};
+  const a=app(exporter,{share:async data=>shared.push(data),canShare:()=>true});
+  await generate(a,25);
+  for (const size of [5,3,5,10]) {
+    if (Number(a.els.cols.value) !== size) {
+      const previousRequests=a.pending.length, previousExports=snapshots.length;
+      a.presets.find(button=>button.dataset.size===String(size)).click();
+      assert.equal(a.pending.length,previousRequests+1);
+      assert.equal(a.pending.at(-1).config.limit,size*size);
+      assert.equal(a.els['share-btn'].disabled,true);
+      a.els['share-btn'].click();
+      await tick();
+      assert.equal(snapshots.length,previousExports,'the previous chart must not be shared while the new grid is loading');
+      a.pending.at(-1).resolve({albums:albums(size*size).map((album,index)=>({...album,name:`Grid ${size} Album ${index+1}`})),total:size*size});
+      await tick();
+    }
+    a.els['share-btn'].click();
+    await tick();await tick();
+    const snapshot=snapshots.at(-1), payload=shared.at(-1), file=payload.files[0];
+    assert.equal(snapshot.cols,size);assert.equal(snapshot.rows,size);assert.equal(snapshot.albums.length,size*size);
+    assert.equal(file.name,`lastfm-user-1month-${size}x${size}.png`);assert.equal(file.type,'image/png');
+    const layout=Core.exportLayout(size,size,'standard');
+    assert.deepEqual(JSON.parse(await file.text()),{cols:size,rows:size,width:layout.width,height:layout.height,
+      first:snapshot.albums[0].name,last:snapshot.albums.at(-1).name});
+  }
+  assert.equal(shared.length,4);
+});
+test('unsupported image sharing downloads the generated chart instead of sharing generic content',async()=>{
+  let shareCalls=0,renderedSnapshot;
+  const exporter={render:async snapshot=>{renderedSnapshot=snapshot;return {canvas:{width:123,height:456},missing:0}},toBlob:async()=>new Blob(['current-chart-png'],{type:'image/png'})};
+  const a=app(exporter,{share:async()=>{shareCalls++},canShare:()=>false});
+  await generate(a,9);a.els.cols.value=a.els.rows.value='3';a.els.cols.emit('change');
+  a.pending.at(-1).resolve({albums:albums(9).map((album,index)=>({...album,name:`Current ${index+1}`})),total:9});await tick();
+  a.els['share-btn'].click();await tick();await tick();
+  const download=a.createdElements.filter(element=>element.tag==='a').at(-1);
+  assert.equal(shareCalls,0);assert.equal(renderedSnapshot.cols,3);assert.equal(renderedSnapshot.rows,3);
+  assert.match(download.href,/^blob:/);assert.equal(download.download,'lastfm-user-1month-3x3.png');assert.equal(download.clicked,1);
+  assert.match(a.els.status.textContent,/PNG baixado/);
+  const desktop=app(exporter);await generate(desktop,25);desktop.els['share-btn'].click();await tick();await tick();
+  const desktopDownload=desktop.createdElements.filter(element=>element.tag==='a').at(-1);
+  assert.equal(desktopDownload.download,'lastfm-user-1month-5x5.png');assert.equal(desktopDownload.clicked,1);
+  assert.match(desktop.els.status.textContent,/PNG baixado/);
 });
 test('export is exclusive, preserves identity, and enables download',async()=>{
   let resolve,renders=0;const a=app({render:()=>{renders++;return new Promise(r=>{resolve=r})},toBlob:async()=>new Blob(['PNG'],{type:'image/png'})});
