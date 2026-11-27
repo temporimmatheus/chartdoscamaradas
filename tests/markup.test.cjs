@@ -13,6 +13,19 @@ test('all local script, style and icon references are packaged',()=>{
     assert.ok(fs.existsSync(path.join(root,url.split('?')[0])),`missing asset ${url}`);
   }
 });
+test('dedicated zoom controls expose labeled keyboard-operable buttons',()=>{
+  for(const id of ['zoom-out','zoom-in','zoom-reset']){
+    const button=html.match(new RegExp(`<button\\b(?=[^>]*\\bid="${id}")[^>]*>`));
+    assert.ok(button,`missing zoom control ${id}`);
+    assert.match(button[0],/type="button"/);assert.match(button[0],/aria-label="[^"]+"/);
+  }
+  assert.match(html,/<output\b[^>]*id="zoom-level"[^>]*aria-label="escala atual"/);
+  const css=fs.readFileSync(path.join(root,'style.css'),'utf8');
+  assert.match(css,/\.zoom-button \{ width: 44px; min-height: 44px; \}/);
+  assert.match(css,/\.chart-grid \{[^}]*transform-origin:\s*0 0;/);
+  const script=fs.readFileSync(path.join(root,'script.js'),'utf8');
+  assert.match(script,/zoom\.setAvailable\(state\.snapshot\.albums\.length > 0\)/);
+});
 test('UI uses lowercase copy and no redundant preview instructions',()=>{
   for(const match of html.matchAll(/>([^<>]+)</g))assert.equal(match[1],match[1].toLocaleLowerCase('pt-BR'));
   assert.doesNotMatch(html,/a visualização não altera|toque em um disco|sua trilha sonora|qual fase/i);

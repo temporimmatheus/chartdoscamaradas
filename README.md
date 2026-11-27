@@ -68,3 +68,13 @@ As Etapas 2 e 3 foram implementadas e aceitas tecnicamente no escopo verificado,
 A validação visual local foi impedida pelas restrições do ambiente (OS-002); a verificação do site publicado não comprova equivalência com o código local. Permanecem pendentes: homologação visual desktop/mobile, navegação real por teclado, integridade do PNG baixado, contraste da borda do botão secundário no hover quando necessária à identificação do controle, problema preexistente de compartilhamento nativo, consistência entre cores da interface e do PNG e registro integral dos hashes dos arquivos auditados.
 
 Este registro complementa os resultados históricos de 19/11/2026 acima; não substitui nem reinterpreta aquelas verificações.
+
+## Registro de redesign — 27/11/2026 (Etapa 4)
+
+A Etapa 4 foi implementada e aceita tecnicamente no escopo verificado, aguardando versionamento e homologação. O redesign mobile organiza a interface em configurações e prévia, oferece controles para toque e adapta a barra de exportação às safe areas. O módulo `chart-zoom.js` implementa zoom visual de 100% a 300%, pinça, controles acessíveis e navegação pelo chart ampliado, sem alterar os parâmetros de exportação. O zoom é preservado durante consultas; uma geração bem-sucedida o reinicia. Falhas preservam o último chart válido e impedem exportação desatualizada.
+
+Qualificações: OS-008 (32 testes); OS-009 (ressalvas: faltava zoom dedicado); OS-009A (correção de rolagem/foco, 33 testes); OS-010 (zoom independente, 43 testes); OS-011 (reprovada, incompatibilidade geométrica e três bugs); OS-011A (três bugs corrigidos, 47 testes); OS-011B (correções aceitas no escopo verificado, BUG-004 identificado); OS-011C (supressão de clique corrigida, 51 testes); OS-011D (BUG-004 aprovado independentemente, 51 testes e nenhuma regressão relacionada identificada).
+
+Permanecem pendentes a validação visual mobile e aprovação do Product Owner; pinça e pan em dispositivos reais; geometria e limites de rolagem renderizados; seleção após gestos; preservação de rolagem, foco e escala no diálogo; teclado e Escape em navegador; safe areas e transbordamentos; e integridade do PNG baixado. Continuam também as pendências anteriores de contraste da borda do botão secundário no hover, compartilhamento nativo, consistência de cores entre interface e PNG e registro integral dos hashes auditados. Nenhuma dessas verificações é declarada concluída por este registro.
+
+Este registro complementa o histórico anterior, sem substituir os resultados de 19/11/2026 ou das Etapas 2 e 3.

@@ -1,7 +1,7 @@
 const test=require('node:test');const assert=require('node:assert/strict');const vm=require('node:vm');const fs=require('node:fs');
 const Core=require('../chart-core.js');
 class Element {
-  constructor(tag='div'){this.tag=tag;this.children=[];this.attrs={};this.dataset={};this.events={};this._value='';this.hidden=false;this.disabled=false;this.style={setProperty(){}};}
+  constructor(tag='div'){this.tag=tag;this.children=[];this.attrs={};this.dataset={};this.events={};this._value='';this.hidden=false;this.disabled=false;this.style={setProperty(){}};this.clientWidth=300;this.clientHeight=260;this.offsetWidth=300;this.offsetHeight=300;this.scrollLeft=0;this.scrollTop=0;}
   set value(v){this._value=String(v)} get value(){return this._value}
   setAttribute(k,v){this.attrs[k]=String(v)}getAttribute(k){return this.attrs[k]??null}removeAttribute(k){delete this.attrs[k]}
   addEventListener(k,fn){(this.events[k]??=[]).push(fn)}
@@ -9,7 +9,7 @@ class Element {
   append(...nodes){for(const node of nodes){if(node.tag==='#fragment'){this.append(...[...node.children]);node.children=[];}else{node.remove?.();node.parent=this;this.children.push(node)}}}
   replaceChildren(...nodes){for(const n of this.children)n.parent=null;this.children=[];this.append(...nodes)}
   remove(){if(this.parent){this.parent.children=this.parent.children.filter(n=>n!==this);this.parent=null}}
-  focus(){this.focused=true}click(){this.clicked=(this.clicked||0)+1;this.emit('click')}showModal(){this.open=true}close(){this.open=false}
+  focus(options){this.focused=true;this.focusOptions=options}click(){this.clicked=(this.clicked||0)+1;this.emit('click')}showModal(){this.open=true}close(){this.open=false;this.emit('close')}
 }
 const tick=()=>new Promise(setImmediate);
 const albums=count=>Array.from({length:count},(_,i)=>({rank:i+1,name:`Album ${i}`,artist:'Artist',image:'',url:'',playcount:4}));
@@ -19,13 +19,15 @@ function app(exporter,navigatorOptions={}){
     const element=new Element(match[1]);element.hidden=/\bhidden\b/.test(match[2]);els[match[3]]=element;
   }
   const presets=[3,5,10].map(n=>{const b=new Element('button');b.dataset.size=String(n);return b});
-  const pending=[],window=new Element('window');
+  const pending=[],window=new Element('window');window.scrollX=0;window.scrollY=0;window.scrollCalls=[];window.scrollTo=(x,y)=>{window.scrollCalls.push([x,y]);window.scrollX=x;window.scrollY=y};
+  const body=new Element('body');
+  const preferenceWrites=[];
   window.location={href:'https://example.com/chart'};
-  const context={ChartCore:Core,LastfmClient:{createClient:()=>({getAlbums:config=>new Promise((resolve,reject)=>pending.push({config,resolve,reject}))})},
-    ChartExporter:exporter||{},document:{getElementById:id=>els[id],querySelectorAll:()=>presets,createElement:tag=>new Element(tag),createDocumentFragment:()=>new Element('#fragment')},
-    localStorage:{getItem:()=>null,setItem(){}},window,navigator:navigatorOptions,URL,AbortController,DOMException,Intl,console,File,Blob};
+  const context={ChartCore:Core,ChartZoom:require('../chart-zoom.js'),LastfmClient:{createClient:()=>({getAlbums:config=>new Promise((resolve,reject)=>pending.push({config,resolve,reject}))})},
+    ChartExporter:exporter||{},document:{body,getElementById:id=>els[id],querySelectorAll:()=>presets,createElement:tag=>new Element(tag),createDocumentFragment:()=>new Element('#fragment')},
+    localStorage:{getItem:()=>null,setItem:(key,value)=>preferenceWrites.push([key,value])},window,navigator:navigatorOptions,URL,AbortController,DOMException,Intl,console,File,Blob};
   vm.createContext(context);vm.runInContext(fs.readFileSync(require.resolve('../script.js'),'utf8'),context);
-  els.username.value='user';return {els,pending,presets,window,context};
+  els.username.value='user';return {els,pending,presets,window,body,preferenceWrites,context};
 }
 async function generate(a,count=25){a.els['chart-form'].emit('submit');assert.ok(a.pending.length);a.pending.at(-1).resolve({albums:albums(count),total:count});await tick();}
 test('generate reveals the grid, hides the empty state, and enables download',async()=>{
@@ -33,6 +35,30 @@ test('generate reveals the grid, hides the empty state, and enables download',as
   assert.equal(a.els['chart-grid'].hidden,false);assert.equal(a.els['empty-state'].hidden,true);
   assert.equal(a.els['chart-grid'].children.length,25);assert.equal(a.els['export-btn'].disabled,false);
   assert.equal(a.els['chart-user'].textContent,'@user');
+});
+test('zoom controls stay disabled until a chart with albums is available',async()=>{
+  const a=app();
+  assert.equal(a.els['zoom-in'].disabled,true);assert.equal(a.els['zoom-out'].disabled,true);assert.equal(a.els['zoom-reset'].disabled,true);
+  await generate(a,1);
+  assert.equal(a.els['zoom-in'].disabled,false);assert.equal(a.els['zoom-out'].disabled,true);
+  a.els['zoom-in'].click();assert.equal(a.els['zoom-out'].disabled,false);
+});
+test('album details freeze page scroll and restore position, zoom and trigger focus on close',async()=>{
+  const a=app();await generate(a,1);
+  a.els['zoom-in'].click();a.els['zoom-in'].click();
+  a.els['chart-container'].scrollLeft=38;a.els['chart-container'].scrollTop=22;
+  a.window.scrollX=24;a.window.scrollY=860;
+  a.body.style.position='relative';a.body.style.top='2px';a.body.style.left='3px';a.body.style.width='98%';
+  const trigger=a.els['chart-grid'].children[0].children[0];trigger.click();
+  assert.equal(a.els['album-dialog'].open,true);
+  assert.equal(a.body.style.position,'fixed');assert.equal(a.body.style.top,'-860px');
+  assert.equal(a.els['zoom-level'].textContent,'150%');assert.equal(a.els['chart-container'].scrollLeft,38);assert.equal(a.els['chart-container'].scrollTop,22);
+  a.els['close-dialog'].click();
+  assert.equal(a.els['album-dialog'].open,false);
+  assert.equal(a.body.style.position,'relative');assert.equal(a.body.style.top,'2px');assert.equal(a.body.style.left,'3px');assert.equal(a.body.style.width,'98%');
+  assert.deepEqual(a.window.scrollCalls,[[24,860],[24,860]]);
+  assert.equal(trigger.focused,true);assert.equal(trigger.focusOptions.preventScroll,true);
+  assert.equal(a.els['zoom-level'].textContent,'150%');assert.equal(a.els['chart-container'].scrollLeft,38);assert.equal(a.els['chart-container'].scrollTop,22);
 });
 test('older results cannot replace the currently selected period',async()=>{
   const a=app();a.els['chart-form'].emit('submit');a.els.period.value='7day';a.els.period.emit('change');
@@ -46,11 +72,38 @@ test('duplicate submit is deduplicated even without native disabled-button handl
 });
 test('an empty response keeps download disabled and explains the empty chart',async()=>{
   const a=app();await generate(a,0);assert.equal(a.els['export-btn'].disabled,true);assert.equal(a.els['empty-state'].hidden,false);assert.equal(a.els['chart-grid'].hidden,true);
+  assert.equal(a.els['zoom-in'].disabled,true);assert.equal(a.els['zoom-out'].disabled,true);assert.equal(a.els['zoom-reset'].disabled,true);
 });
-test('failure clears previous data so resize cannot resurrect a stale chart',async()=>{
+test('failed generation preserves the previous chart while preventing stale export',async()=>{
   const a=app();await generate(a);a.els.period.value='7day';a.els.period.emit('change');a.pending.at(-1).reject(new Error('offline'));await tick();
-  a.els.cols.value='6';a.els.cols.emit('change');await tick();
-  assert.equal(a.els['chart-grid'].children.length,0);assert.equal(a.els['export-btn'].disabled,true);assert.equal(a.pending.length,2);
+  assert.equal(a.els['chart-grid'].children.length,25);assert.equal(a.els['chart-user'].textContent,'@user');
+  assert.equal(a.els['export-btn'].disabled,true);assert.equal(a.els.error.hidden,false);assert.equal(a.pending.length,2);
+  assert.equal(a.els['zoom-in'].disabled,false);
+});
+test('a successful replacement chart resets zoom, but a failed request does not',async()=>{
+  const a=app();await generate(a,1);a.els['zoom-in'].click();a.els['chart-container'].scrollLeft=38;a.els['chart-container'].scrollTop=22;
+  assert.equal(a.els['zoom-level'].textContent,'125%');
+  a.els.period.value='7day';a.els.period.emit('change');a.pending.at(-1).resolve({albums:albums(1),total:1});await tick();
+  assert.equal(a.els['zoom-level'].textContent,'100%');assert.equal(a.els['chart-container'].scrollLeft,0);assert.equal(a.els['chart-container'].scrollTop,0);
+  a.els['zoom-in'].click();a.els['chart-container'].scrollLeft=44;a.els.period.value='1month';a.els.period.emit('change');a.pending.at(-1).reject(new Error('offline'));await tick();
+  assert.equal(a.els['zoom-level'].textContent,'125%');assert.equal(a.els['chart-grid'].children[0].children[0].children[2].textContent,'Album 0');
+  assert.equal(a.els['chart-container'].scrollLeft,44);
+});
+test('zoom does not alter chart parameters passed to PNG export',async()=>{
+  let exportedSnapshot,exportedCanvas;
+  const exporter={render:async snapshot=>{exportedSnapshot=snapshot;return {canvas:{width:1200,height:1200},missing:0}},
+    toBlob:async canvas=>{exportedCanvas={width:canvas.width,height:canvas.height};return new Blob(['PNG'],{type:'image/png'})}};
+  const a=app(exporter);await generate(a,7);a.els['zoom-in'].click();a.els['zoom-in'].click();
+  a.els['export-btn'].click();await tick();await tick();
+  assert.equal(exportedSnapshot.cols,5);assert.equal(exportedSnapshot.rows,5);assert.equal(exportedSnapshot.albums.length,7);
+  assert.deepEqual(exportedCanvas,{width:1200,height:1200});
+  assert.deepEqual(Core.exportLayout(exportedSnapshot.cols,exportedSnapshot.rows,'standard'),Core.exportLayout(5,5,'standard'));
+});
+test('zoom scale is not persisted between sessions',async()=>{
+  const a=app();await generate(a,1);a.els['zoom-in'].click();a.els['zoom-in'].click();
+  assert.ok(a.preferenceWrites.length>0);
+  assert.ok(a.preferenceWrites.every(([,value])=>!JSON.parse(value).zoom));
+  assert.equal(a.els['zoom-level'].textContent,'150%');
 });
 test('changing identity disables exporting the previous user and cancels pending responses',async()=>{
   const a=app();await generate(a);a.els.username.value='different';a.els.username.emit('input');
