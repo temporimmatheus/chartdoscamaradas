@@ -5,9 +5,10 @@ Este arquivo registra o trabalho realizado seguindo o plano de redesign vaporwav
 ## Estado atual
 
 - Etapa 1: concluída.
-- Etapas 2 e 3: implementadas, versionadas e aceitas tecnicamente no escopo verificado; homologação visual pendente.
-- Etapa 4: implementada e aceita tecnicamente no escopo verificado; aguardando versionamento e homologação visual.
-- Etapas 5 a 9: não iniciadas.
+- Etapas 2, 3 e 4: implementadas, versionadas e aceitas tecnicamente no escopo verificado.
+- Etapa 5: implementada e aceita tecnicamente no escopo verificado; aguardando versionamento.
+- Etapas 6 a 9: não iniciadas.
+- Homologação visual das Etapas 2 a 5: pendente.
 
 ## Etapa 1 — diagnóstico e inventário
 
@@ -29,7 +30,7 @@ O navegador consulta o Last.fm diretamente com uma chave de API mantida no códi
 1. Se o navegador oferece compartilhamento nativo, mas não aceita arquivos, o fluxo de exportação pode compartilhar somente texto e ainda informar que o PNG foi compartilhado. A mensagem e a alternativa de download precisam ser corrigidas. **Pendente.**
 2. As cores da interface e do PNG são definidas em lugares diferentes; uma mudança de tema pode deixar a prévia e o arquivo exportado inconsistentes. **Pendente para a etapa de personalização/exportação.**
 3. O CSS anterior tinha regras de tema acrescentadas ao final, sobrepondo declarações anteriores. A etapa 2 removeu essa sobreposição e consolidou as regras em um único conjunto.
-4. O README contém resultados de testes datados de 19/11/2026; eles são registros históricos e não foram tratados como validação das etapas 2 a 4.
+4. O README contém resultados de testes datados de 19/11/2026; eles são registros históricos e não foram tratados como validação das etapas 2 a 5.
 
 ## Etapas 2 e 3 — design system e redesign desktop
 
@@ -76,11 +77,9 @@ O navegador consulta o Last.fm diretamente com uma chave de API mantida no códi
 - OS-011B: três correções aceitas no escopo verificado; BUG-004 identificado.
 - OS-011C: corrigida supressão indevida de cliques após cancelamento; 51 testes aprovados.
 - OS-011D: BUG-004 aprovado independentemente; 51 testes aprovados; nenhuma regressão relacionada identificada.
-- Estado oficial: Etapa 4 implementada e aceita tecnicamente no escopo verificado, aguardando versionamento. A suíte não foi repetida nesta atualização documental.
+- Estado oficial: Etapa 4 implementada, versionada e aceita tecnicamente no escopo verificado. Homologação visual pendente.
 
 ### Pendências de homologação
-
-Não declarar os seguintes itens como verificados ou concluídos:
 
 - Validação visual do redesign mobile e homologação visual pelo Product Owner.
 - Comportamento real da pinça e do pan.
@@ -91,9 +90,30 @@ Não declarar os seguintes itens como verificados ou concluídos:
 - Verificação das safe areas e possíveis transbordamentos.
 - Integridade do PNG efetivamente baixado.
 
-### Pendências anteriores preservadas
+## Etapa 5 — simplificação das configurações
 
-- Homologação visual desktop.
+### Implementado
+
+- Configurações essenciais mantidas visíveis; agrupamento expansível descartado por não haver opções complementares independentes.
+- Rótulo de formato alterado para tamanho do chart.
+- Espaçamentos reduzidos, especialmente no mobile, preservando as áreas de toque.
+- Mecanismo de persistência existente e chave `chartgen.preferences.v2` preservados.
+- Nenhum módulo JavaScript de produção foi alterado.
+- Adicionados dois testes de preferências.
+
+### Qualificações registradas
+
+- OS-013: 53 testes aprovados; `git diff --check` aprovado.
+- OS-014: controles, opções e presets 3×3, 5×5 e 10×10 preservados; padrão 5×5 mantido; contratos HTML e JavaScript preservados. Confirmada cobertura de preferências válidas, ausentes e inválidas, indisponibilidade de armazenamento e descarte de estados temporários. Módulos de lógica, zoom, exportação e Last.fm inalterados. Qualificação aprovada com ressalva de homologação visual; 53 testes aprovados.
+- Estado oficial: Etapa 5 implementada e aceita tecnicamente no escopo verificado, aguardando versionamento. A suíte não foi repetida nesta atualização documental.
+
+## Pendências preservadas
+
+- Homologação visual desktop e mobile das Etapas 2 a 5.
+- Navegação real por teclado e fechamento do diálogo por Escape em navegador.
+- Comportamento real de pinça e pan, geometria/limites de rolagem renderizados, seleção após gestos em dispositivos reais e preservação de rolagem, foco e escala no diálogo.
+- Verificação das safe areas e de possíveis transbordamentos.
+- Integridade do PNG efetivamente baixado.
 - Contraste da borda do botão secundário no hover, quando necessária à identificação do controle.
 - Problema preexistente de compartilhamento nativo.
 - Consistência entre as cores da interface e do PNG exportado.
@@ -103,7 +123,6 @@ Não declarar os seguintes itens como verificados ou concluídos:
 
 | Etapa | Escopo do plano | Estado |
 |---|---|---|
-| 5 | Simplificação das configurações, preferências persistentes e textos | Não iniciada |
 | 6 | Temas e personalização do chart exportado | Não iniciada |
 | 7 | Desempenho, cache e organização técnica necessária | Não iniciada |
 | 8 | Polimento visual, microinterações e tema escuro | Não iniciada |

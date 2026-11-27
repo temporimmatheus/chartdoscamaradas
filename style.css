@@ -204,8 +204,8 @@ h2 { margin: 0; font-size: 1rem; font-weight: 650; letter-spacing: -.025em; }
   font-weight: 650;
 }
 
-fieldset { min-width: 0; margin: var(--space-6) 0 0; padding: 0; border: 0; }
-.field { margin-bottom: var(--space-5); }
+fieldset { min-width: 0; margin: var(--space-5) 0 0; padding: 0; border: 0; }
+.field { margin-bottom: var(--space-4); }
 .field > label, .field-label { display: block; margin-bottom: var(--space-2); font-size: var(--text-sm); font-weight: 600; }
 input, select {
   max-width: 100%;
@@ -372,8 +372,8 @@ input[aria-invalid="true"] { border-color: var(--color-danger); background: var(
   .workspace { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
   .settings { position: static; }
   .settings, .preview { padding: var(--space-4); border-radius: var(--radius-lg); }
-  fieldset { margin-top: var(--space-4); }
-  .field { margin-bottom: var(--space-4); }
+  fieldset { margin-top: var(--space-3); }
+  .settings .field { margin-bottom: var(--space-3); }
   .field > label, .field-label { margin-bottom: 6px; }
   input, select { min-height: 48px; }
   .presets button, .view-switch button { min-height: 44px; }

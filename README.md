@@ -78,3 +78,11 @@ Qualificações: OS-008 (32 testes); OS-009 (ressalvas: faltava zoom dedicado); 
 Permanecem pendentes a validação visual mobile e aprovação do Product Owner; pinça e pan em dispositivos reais; geometria e limites de rolagem renderizados; seleção após gestos; preservação de rolagem, foco e escala no diálogo; teclado e Escape em navegador; safe areas e transbordamentos; e integridade do PNG baixado. Continuam também as pendências anteriores de contraste da borda do botão secundário no hover, compartilhamento nativo, consistência de cores entre interface e PNG e registro integral dos hashes auditados. Nenhuma dessas verificações é declarada concluída por este registro.
 
 Este registro complementa o histórico anterior, sem substituir os resultados de 19/11/2026 ou das Etapas 2 e 3.
+
+## Registro de redesign — 27/11/2026 (Etapa 5)
+
+A OS-013 simplificou a apresentação das configurações: manteve as opções essenciais visíveis, descartou um grupo expansível sem opções complementares independentes, renomeou o rótulo para tamanho do chart e reduziu espaçamentos com atenção ao mobile, preservando áreas de toque. O mecanismo de persistência e a chave `chartgen.preferences.v2` foram mantidos; nenhum módulo JavaScript de produção foi alterado. Foram adicionados dois testes de preferências.
+
+A OS-013 registrou 53 testes aprovados e `git diff --check` aprovado. Na OS-014, a revisão independente confirmou controles, opções, presets 3×3, 5×5 e 10×10, padrão 5×5, contratos HTML/JavaScript e cobertura de preferências válidas, ausentes, inválidas, armazenamento indisponível e descarte de estados temporários. Os módulos de lógica, zoom, exportação e Last.fm permaneceram inalterados. A qualificação foi aprovada com ressalva de homologação visual, com 53 testes aprovados.
+
+A Etapa 5 está implementada e aceita tecnicamente no escopo verificado, aguardando versionamento. A homologação visual das Etapas 2 a 5 permanece pendente. Este registro não declara homologação concluída e não substitui os registros históricos anteriores.
