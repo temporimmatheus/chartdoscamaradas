@@ -9,9 +9,9 @@ Este arquivo registra o trabalho realizado seguindo o plano de redesign vaporwav
 - Etapa 5: implementada, versionada e aceita tecnicamente no escopo verificado.
 - Etapa 6: cancelada por decisão de produto; nenhuma implementação experimental foi incorporada aos commits.
 - Etapa 7: próxima etapa — desempenho e cache.
-- Etapa 8: implementada e aceita tecnicamente no escopo verificado; aguardando versionamento.
+- Etapa 8: implementada, versionada e aceita tecnicamente no escopo verificado.
 - Etapa 9: próxima etapa — homologação final.
-- Homologação funcional, estética e responsiva das etapas anteriores: pendente.
+- O desenvolvimento planejado está encerrado. Permanecem limitações de homologação independente em navegador e dispositivos reais, detalhadas abaixo.
 
 ## Etapa 1 — diagnóstico e inventário
 
@@ -33,7 +33,7 @@ O navegador consulta o Last.fm diretamente com uma chave de API mantida no códi
 1. Se o navegador oferece compartilhamento nativo, mas não aceita arquivos, o fluxo de exportação pode compartilhar somente texto e ainda informar que o PNG foi compartilhado. A mensagem e a alternativa de download precisam ser corrigidas. **Pendente.**
 2. As cores da interface e do PNG são definidas em lugares diferentes; uma mudança de tema pode deixar a prévia e o arquivo exportado inconsistentes. **Pendente para a etapa de personalização/exportação.**
 3. O CSS anterior tinha regras de tema acrescentadas ao final, sobrepondo declarações anteriores. A etapa 2 removeu essa sobreposição e consolidou as regras em um único conjunto.
-4. O README contém resultados de testes datados de 19/11/2026; eles são registros históricos e não foram tratados como validação das etapas 2 a 5.
+4. O README contém resultados de testes datados de 19/11/2026; eles são registros históricos e não foram tratados como validação posterior.
 
 ## Etapas 2 e 3 — design system e redesign desktop
 
@@ -156,7 +156,7 @@ Os números são chamadas ao loader em cenários sintéticos; não representam t
 - Ganhos reais de velocidade e memória não mensurados.
 - Frequência de URLs repetidas no uso cotidiano não mensurada.
 - Isolamento entre exportações simultâneas avaliado estaticamente, sem teste dedicado.
-- Estado oficial: Etapa 7 implementada e aceita tecnicamente no escopo verificado, aguardando versionamento. Não foram repetidos testes ou benchmarks nesta atualização documental.
+- Estado oficial: Etapa 7 implementada, versionada e aceita tecnicamente no escopo verificado. Não foram repetidos testes ou benchmarks nesta atualização documental.
 
 ## Etapa 8 — polimento visual
 
@@ -169,7 +169,17 @@ Os números são chamadas ao loader em cenários sintéticos; não representam t
 - Contrastes verificados: texto principal 9,88:1; secundário 4,91:1; destaque 6,26:1; hover 8,12:1. Nenhum defeito funcional relacionado foi identificado.
 - 59 testes aprovados; `git diff --check` aprovado. Classificação: aprovado.
 - Não houve validação em navegador. A composição anterior já não incluía identificação textual Chart.fm; essa condição foi preservada e não constitui regressão. Não registrar marca-d'água ou identificação textual no PNG como recurso existente.
-- Estado oficial: Etapa 8 implementada e aceita tecnicamente, aguardando versionamento.
+- Estado oficial: Etapa 8 implementada, versionada e aceita tecnicamente no escopo verificado.
+
+## Etapa 9 — homologação final e encerramento
+
+- OS-030 qualificou a versão candidata no escopo final e registrou a suíte final: 59 testes aprovados, nenhuma falha.
+- O Product Owner aprovou expressamente a versão candidata. O desenvolvimento planejado está encerrado e o projeto está em preparação para publicação; publicação em produção não é registrada como realizada.
+- Checkpoints consolidados: 01 — design system e redesign desktop (Etapas 2–3); 02 — redesign mobile e zoom (Etapa 4); 03 — simplificação das configurações (Etapa 5); 04 — otimização da exportação (Etapa 7); 05 — polimento visual (Etapa 8).
+- A aprovação do Product Owner não substitui a homologação independente em navegador. Não há evidência para declarar realizados testes práticos individuais de ponta a ponta ou em dispositivos reais.
+- Permanecem pendentes medições reais de desempenho e memória e a homologação funcional, estética e responsiva em navegador/dispositivos, incluindo comportamento de toque, rolagem, foco/teclado, safe areas, transbordamentos e integridade do PNG baixado.
+- Os ganhos de benchmark da Etapa 7 representam redução de chamadas ao loader nos sete cenários sintéticos (0%, 0%, 0%, 20%, 50%, 90% e 99%). Não demonstram tráfego HTTP economizado nem aumento de velocidade de exportação no uso real.
+- Etapa 6 (temas do chart) e tema escuro da interface permanecem cancelados; a Etapa 8 é exclusivamente polimento visual.
 
 ## Pendências preservadas
 
@@ -184,15 +194,15 @@ Os números são chamadas ao loader em cenários sintéticos; não representam t
 - Consistência entre as cores da interface e do PNG exportado.
 - Identificação dos arquivos auditados por hashes completos, ainda não registrada integralmente.
 
-## Próximas etapas
+## Roadmap final
 
 | Etapa | Escopo do plano | Estado |
 |---|---|---|
 | 6 | Sistema de temas para o chart exportado | Cancelada por decisão de produto |
 | 7 | Desempenho e cache | Implementada, versionada e aceita tecnicamente |
-| 8 | Polimento visual | Implementada e aceita tecnicamente; aguardando versionamento |
-| 9 | Homologação final funcional, estética e responsiva | Próxima etapa; não iniciada |
+| 8 | Polimento visual | Concluída e aceita tecnicamente |
+| 9 | Homologação final funcional, estética e responsiva | Candidata aprovada pelo Product Owner; limitações independentes registradas |
 
 ## Critério para atualizar este registro
 
-Marcar uma etapa como concluída somente depois de conferir os arquivos resultantes e registrar quais verificações foram realmente executadas. Não considerar os itens planejados ou pendentes de homologação como funcionalidades validadas.
+Marcar uma etapa como concluída somente depois de conferir os arquivos resultantes e registrar quais verificações foram realmente executadas. Não considerar os itens planejados ou pendentes de homologação como funcionalidades validadas. O aceite do Product Owner e a qualificação técnica não substituem evidências de testes práticos específicos.

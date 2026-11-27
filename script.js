@@ -3,19 +3,18 @@
   const Core = ChartCore;
   const client = LastfmClient.createClient({ apiKey: '8b2854f4f61653b88a4161656c020b46' });
   const $ = id => document.getElementById(id);
-  const ui = Object.fromEntries(['chart-form','settings-fields','username','period','cols','rows','fetch-btn','export-btn','status','error','retry-btn','chart-grid','chart-stage','chart-container','chart-summary','chart-user','chart-meta','empty-state','empty-title','empty-description','view-fit','view-detail','loading-indicator','export-info','cancel-export','share-btn','site-share-btn','album-dialog','close-dialog','album-cover','album-rank','album-title','album-artist','album-plays','album-link','zoom-out','zoom-level','zoom-in','zoom-reset'].map(id => [id, $(id)]));
+  const ui = Object.fromEntries(['chart-form','settings-fields','username','period','cols','rows','fetch-btn','export-btn','status','error','retry-btn','chart-grid','chart-stage','chart-container','chart-summary','chart-user','chart-meta','empty-state','empty-title','empty-description','loading-indicator','export-info','cancel-export','share-btn','site-share-btn','album-dialog','close-dialog','album-cover','album-rank','album-title','album-artist','album-plays','album-link'].map(id => [id, $(id)]));
   const gate = Core.createRequestGate();
   const state = { snapshot: null, loading: false, exporting: false, exportController: null,
-    view: 'fit', cards: new Map(), download: null };
-  const zoom = ChartZoom.createZoom({ viewport: ui['chart-container'], stage: ui['chart-stage'], content: ui['chart-grid'],
-    minus: ui['zoom-out'], plus: ui['zoom-in'], reset: ui['zoom-reset'], output: ui['zoom-level'] });
+    cards: new Map(), download: null };
+  const zoom = ChartZoom.createZoom({ viewport: ui['chart-container'], stage: ui['chart-stage'], content: ui['chart-grid'] });
   let dialogReturn = null;
   const integerFormat = new Intl.NumberFormat('pt-BR');
   const rawConfig = () => ({ username: ui.username.value, period: ui.period.value, cols: ui.cols.value, rows: ui.rows.value });
   const getConfig = () => Core.config(rawConfig());
 
   function preferences() {
-    try { localStorage.setItem('chartgen.preferences.v2', JSON.stringify({ ...rawConfig(), view: state.view })); } catch { /* Storage may be unavailable in private mode. */ }
+    try { localStorage.setItem('chartgen.preferences.v2', JSON.stringify(rawConfig())); } catch { /* Storage may be unavailable in private mode. */ }
   }
   function message(text) { ui.status.textContent = text; }
   function clearError() { ui.error.hidden = true; ui.error.textContent = ''; ui['retry-btn'].hidden = true; }
@@ -47,14 +46,6 @@
   function empty(title, description) {
     ui['empty-title'].textContent = title; ui['empty-description'].textContent = description;
     ui['empty-state'].hidden = false; ui['chart-grid'].hidden = true;
-  }
-  function setView(view) {
-    state.view = view === 'detail' ? 'detail' : 'fit';
-    ui['chart-container'].dataset.view = state.view;
-    ui['view-fit'].setAttribute('aria-pressed', String(state.view === 'fit'));
-    ui['view-detail'].setAttribute('aria-pressed', String(state.view === 'detail'));
-    zoom.refresh();
-    preferences();
   }
   function validation(focus = false) {
     ui.username.removeAttribute('aria-invalid');
@@ -255,8 +246,6 @@
     if (state.exporting) return;
     ui.cols.value = ui.rows.value = button.dataset.size; sizeEdited();
   }));
-  ui['view-fit'].addEventListener('click', () => setView('fit'));
-  ui['view-detail'].addEventListener('click', () => setView('detail'));
   ui['export-btn'].addEventListener('click', () => exportChart('download'));
   ui['cancel-export'].addEventListener('click', () => state.exportController?.abort());
   ui['close-dialog'].addEventListener('click', () => ui['album-dialog'].close());
@@ -284,7 +273,7 @@
   let saved;
   try { saved = Core.readPreferences(localStorage); } catch { saved = Core.readPreferences({ getItem: () => null }); }
   ui.username.value = saved.username; ui.period.value = saved.period; ui.cols.value = saved.cols; ui.rows.value = saved.rows;
-  setView(saved.view); controls();
+  controls();
   window.addEventListener('pagehide', () => { gate.cancel(); state.exportController?.abort(); clearDownload(); });
   // Restore interactive controls when a browser resumes this page from its back/forward cache.
   window.addEventListener('pageshow', event => { if (event.persisted) { state.loading = false; controls(); } });

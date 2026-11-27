@@ -17,17 +17,23 @@ test('all local script, style and icon references are packaged',()=>{
     assert.ok(fs.existsSync(path.join(root,url.split('?')[0])),`missing asset ${url}`);
   }
 });
-test('dedicated zoom controls expose labeled keyboard-operable buttons',()=>{
-  for(const id of ['zoom-out','zoom-in','zoom-reset']){
-    const button=html.match(new RegExp(`<button\\b(?=[^>]*\\bid="${id}")[^>]*>`));
-    assert.ok(button,`missing zoom control ${id}`);
-    assert.match(button[0],/type="button"/);assert.match(button[0],/aria-label="[^"]+"/);
-  }
-  assert.match(html,/<output\b[^>]*id="zoom-level"[^>]*aria-label="escala atual"/);
+test('the page keeps chart.fm as its sole primary heading and removes the intro block',()=>{
+  assert.match(html,/<header class="site-header">\s*<h1><a class="brand"[^>]*>[\s\S]*?<span>chart\.fm<\/span>[\s\S]*?<\/a><\/h1>/);
+  assert.doesNotMatch(html,/class="intro"|<h1[^>]*>\s*chart generator\s*<\/h1>/);
+  assert.equal([...html.matchAll(/<h1\b/g)].length,1);
   const css=fs.readFileSync(path.join(root,'style.css'),'utf8');
-  assert.match(css,/\.zoom-button \{ width: 44px; min-height: 44px; \}/);
+  assert.match(css,/\.site-header h1\s*\{/);
+  assert.doesNotMatch(css,/\.intro\s*\{|^h1\s*\{/m);
+});
+test('preview has no visual zoom controls and exposes keyboard zoom on the chart',()=>{
+  for(const id of ['zoom-out','zoom-in','zoom-reset'])assert.doesNotMatch(html,new RegExp(`\\bid="${id}"`));
+  assert.doesNotMatch(html,/ajustar à tela|id="view-detail"|zoom-level|zoom-controls/);
+  assert.match(html,/aria-keyshortcuts="\+ -"/);
+  const css=fs.readFileSync(path.join(root,'style.css'),'utf8');
+  assert.doesNotMatch(css,/zoom-controls|zoom-button|zoom-reset|zoom-level|preview-view-controls|view-switch/);
   assert.match(css,/\.chart-grid \{[^}]*transform-origin:\s*0 0;/);
   const script=fs.readFileSync(path.join(root,'script.js'),'utf8');
+  assert.doesNotMatch(script,/zoom-(?:in|out|reset|level)|view-fit|view-detail/);
   assert.match(script,/zoom\.setAvailable\(state\.snapshot\.albums\.length > 0\)/);
 });
 test('UI uses lowercase copy and no redundant preview instructions',()=>{

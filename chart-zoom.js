@@ -3,12 +3,11 @@
 
   const MIN_SCALE = 1;
   const MAX_SCALE = 3;
-  const BUTTON_STEP = 0.25;
   const clamp = value => Math.min(MAX_SCALE, Math.max(MIN_SCALE, value));
   const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const midpoint = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 
-  function createZoom({ viewport, stage, content, minus, plus, reset, output, available = false, eventTarget = root }) {
+  function createZoom({ viewport, stage, content, available = false, eventTarget = root }) {
     let scale = MIN_SCALE;
     let baseWidth = 0;
     let baseHeight = 0;
@@ -49,10 +48,6 @@
     }
 
     function updateControls() {
-      output.textContent = `${Math.round(scale * 100)}%`;
-      minus.disabled = !hasChart || scale <= MIN_SCALE;
-      plus.disabled = !hasChart || scale >= MAX_SCALE;
-      reset.disabled = !hasChart || scale <= MIN_SCALE;
       content.dataset.zoomed = String(scale > MIN_SCALE);
       viewport.style.touchAction = scale > MIN_SCALE ? 'none' : 'pan-x pan-y';
     }
@@ -69,7 +64,8 @@
         stage.style.width = `${baseWidth * scale}px`;
         stage.style.height = `${baseHeight * scale}px`;
         content.style.transform = `scale(${scale})`;
-        setScroll(((viewport.scrollLeft + center.x) / previous) * scale - center.x,
+        if (scale === MIN_SCALE) setScroll(0, 0);
+        else setScroll(((viewport.scrollLeft + center.x) / previous) * scale - center.x,
           ((viewport.scrollTop + center.y) / previous) * scale - center.y);
       }
       updateControls();
@@ -150,7 +146,7 @@
         if (Math.abs(next - gesture.startScale) > 0.01 || distance(center, gesture.center) > 6) preventNextClick();
         const oldCenter = gesture.center;
         setScale(next, oldCenter);
-        setScroll(viewport.scrollLeft + oldCenter.x - center.x, viewport.scrollTop + oldCenter.y - center.y);
+        if (scale > MIN_SCALE) setScroll(viewport.scrollLeft + oldCenter.x - center.x, viewport.scrollTop + oldCenter.y - center.y);
         gesture.center = center;
         gesture.startScale = scale;
         gesture.startDistance = Math.max(1, distance(first.point, second.point));
@@ -192,18 +188,23 @@
       event.stopImmediatePropagation();
     }
 
-    const onMinus = () => setScale(scale - BUTTON_STEP);
-    const onPlus = () => setScale(scale + BUTTON_STEP);
+    function onKeyDown(event) {
+      if (destroyed || !hasChart) return;
+      if (event.key === '+' || event.key === '=' || event.key === 'Add') {
+        event.preventDefault(); setScale(scale + 0.25);
+      } else if (event.key === '-' || event.key === '_' || event.key === 'Subtract') {
+        event.preventDefault(); setScale(scale - 0.25);
+      }
+    }
+
     const onResize = () => refresh();
-    minus.addEventListener('click', onMinus);
-    plus.addEventListener('click', onPlus);
-    reset.addEventListener('click', resetScale);
     viewport.addEventListener('pointerdown', onPointerDown);
     viewport.addEventListener('pointermove', onPointerMove);
     viewport.addEventListener('pointerup', finishPointer);
     viewport.addEventListener('pointercancel', cancelPointers);
     viewport.addEventListener('lostpointercapture', finishPointer);
     viewport.addEventListener('click', onClick, true);
+    viewport.addEventListener('keydown', onKeyDown);
     eventTarget.addEventListener?.('resize', onResize, { passive: true });
     refresh();
 
@@ -220,15 +221,13 @@
           try { viewport.releasePointerCapture?.(pointerId); } catch { /* Captures may already have been released. */ }
         });
         pointers.clear(); gesture = null; suppressClick = false;
-        minus.removeEventListener('click', onMinus);
-        plus.removeEventListener('click', onPlus);
-        reset.removeEventListener('click', resetScale);
         viewport.removeEventListener('pointerdown', onPointerDown);
         viewport.removeEventListener('pointermove', onPointerMove);
         viewport.removeEventListener('pointerup', finishPointer);
         viewport.removeEventListener('pointercancel', cancelPointers);
         viewport.removeEventListener('lostpointercapture', finishPointer);
         viewport.removeEventListener('click', onClick, true);
+        viewport.removeEventListener('keydown', onKeyDown);
         eventTarget.removeEventListener?.('resize', onResize);
         viewport.style.touchAction = originalStyles.viewportTouchAction;
         content.style.width = originalStyles.contentWidth;
@@ -241,7 +240,7 @@
     });
   }
 
-  const api = { MIN_SCALE, MAX_SCALE, BUTTON_STEP, createZoom };
+  const api = { MIN_SCALE, MAX_SCALE, createZoom };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ChartZoom = api;
 })(globalThis);

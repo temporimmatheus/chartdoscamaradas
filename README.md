@@ -120,4 +120,11 @@ A OS-027 consolidou os tokens cromáticos, refinou a tipografia secundária e es
 
 A OS-028 confirmou estaticamente consistência cromática, hierarquia tipográfica, foco visível, estados, breakpoints, alvos mobile e `prefers-reduced-motion`; também confirmou os contratos HTML/JavaScript e a preservação de dimensões, enquadramento, concorrência, deduplicação e gerenciamento de recursos. Contrastes medidos: texto principal 9,88:1; secundário 4,91:1; destaque 6,26:1; hover 8,12:1. Nenhum defeito funcional relacionado foi identificado. Resultado aprovado; 59 testes e `git diff --check` aprovados.
 
-A composição já não incluía identificação textual Chart.fm; isso foi preservado e não é regressão. Não há marca-d'água ou identificação textual no PNG documentada como funcionalidade. A Etapa 8 está aceita tecnicamente, aguardando versionamento. A homologação funcional, estética e responsiva e as medições reais de desempenho permanecem pendentes. A Etapa 9 é a próxima etapa.
+A composição já não incluía identificação textual Chart.fm; isso foi preservado e não é regressão. Não há marca-d'água ou identificação textual no PNG documentada como funcionalidade. A Etapa 8 foi aceita tecnicamente e versionada. A homologação funcional, estética e responsiva e as medições reais de desempenho permanecem limitações documentadas; a candidata foi aprovada pelo Product Owner na OS-030.
+## Encerramento do redesign — OS-030
+
+A suíte final reportou 59 testes aprovados e nenhuma falha. O Product Owner aprovou expressamente a versão candidata; o desenvolvimento planejado está encerrado e a documentação registra preparação para publicação, sem afirmar publicação em produção.
+
+Os cinco checkpoints funcionais consolidados são: 01, design system e redesign desktop (Etapas 2–3); 02, redesign mobile e zoom (Etapa 4); 03, simplificação das configurações (Etapa 5); 04, otimização da exportação (Etapa 7); 05, polimento visual (Etapa 8). A Etapa 6 (temas do chart) e o tema escuro da interface permanecem cancelados.
+
+A aprovação do Product Owner não equivale à homologação independente de todos os cenários em navegador. Não se declaram executados testes práticos individuais sem evidência. Permanecem pendentes a homologação funcional, estética e responsiva em navegador e dispositivos reais e as medições reais de desempenho e memória. O benchmark da Etapa 7 demonstrou redução de chamadas ao loader em cenários sintéticos (de 0% a 99%, conforme repetição de URLs); não mediu tráfego HTTP nem tempo real de exportação.

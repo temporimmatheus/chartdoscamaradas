@@ -21,15 +21,12 @@
   <a class="skip-link" href="#preview">pular para o chart</a>
   <div class="app">
     <header class="site-header">
-      <a class="brand" href="./" aria-label="chart.fm, início">
+      <h1><a class="brand" href="./" aria-label="chart.fm, início">
         <img class="brand-icon" src="assets/favicon-192.png" width="44" height="44" alt="">
         <span>chart.fm</span>
-      </a>
+      </a></h1>
     </header>
     <main>
-      <section class="intro" aria-labelledby="page-title">
-        <h1 id="page-title">chart generator</h1>
-      </section>
       <nav class="mobile-flow-nav" aria-label="navegação do chart">
         <a class="mobile-flow-link" href="#settings">configurar</a>
         <a class="mobile-flow-link" href="#preview">ver prévia</a>
@@ -79,19 +76,9 @@
         <section id="preview" class="preview panel" aria-labelledby="preview-title" tabindex="-1">
           <div class="preview-header">
             <div class="section-heading"><span class="step">02</span><h2 id="preview-title">prévia</h2><span id="loading-indicator" class="spinner" aria-hidden="true" hidden></span></div>
-            <div class="view-switch" role="group" aria-label="visualização da prévia">
-              <button type="button" id="view-fit" aria-pressed="true">ajustar à tela</button>
-              <button type="button" id="view-detail" aria-pressed="false">ampliar</button>
-            </div>
-          </div>
-          <div class="zoom-controls" role="group" aria-label="controles de ampliação do chart">
-            <button id="zoom-out" class="zoom-button" type="button" aria-label="reduzir ampliação" title="reduzir ampliação">−</button>
-            <output id="zoom-level" class="zoom-level" aria-label="escala atual">100%</output>
-            <button id="zoom-in" class="zoom-button" type="button" aria-label="aumentar ampliação" title="aumentar ampliação">+</button>
-            <button id="zoom-reset" class="zoom-button zoom-reset" type="button" aria-label="restaurar ampliação inicial" title="restaurar ampliação inicial" disabled>↺</button>
           </div>
           <div id="chart-summary" class="chart-summary" hidden><h3 id="chart-user"></h3><p id="chart-meta"></p></div>
-          <div id="chart-container" class="chart-container" data-view="fit" role="region" aria-label="prévia do chart" tabindex="0" aria-busy="false">
+          <div id="chart-container" class="chart-container" role="region" aria-label="prévia do chart" tabindex="0" aria-keyshortcuts="+ -" aria-busy="false">
             <div id="empty-state" class="empty-state">
               <div class="empty-art" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
               <h3 id="empty-title">nenhum chart gerado</h3>
