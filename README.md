@@ -114,3 +114,10 @@ A OS-025 reproduziu sete cenários sintéticos, confirmou o ciclo de vida dos re
 | P07 | 100 | 1 | 100 | 1 | 99% |
 
 Essas contagens representam chamadas ao loader nos cenários sintéticos, não tráfego HTTP ou tempo real de exportação. Permanecem pendentes validação em navegador, medição de ganhos reais de velocidade e memória, frequência de URLs repetidas no uso cotidiano e teste dedicado de isolamento entre exportações simultâneas. A Etapa 7 está implementada e aceita tecnicamente no escopo verificado, aguardando versionamento.
+## Registro da Etapa 8 — polimento visual (OS-027 e OS-028)
+
+A OS-027 consolidou os tokens cromáticos, refinou a tipografia secundária e estados interativos e integrou as cores e a família tipográfica do PNG aos tokens CSS, com fallback. A geometria e as dimensões da exportação, sua deduplicação de imagens e a aparência foram preservadas no escopo testado. Foram adicionados dois testes; 59 testes passaram. Não foi feita validação visual em navegador.
+
+A OS-028 confirmou estaticamente consistência cromática, hierarquia tipográfica, foco visível, estados, breakpoints, alvos mobile e `prefers-reduced-motion`; também confirmou os contratos HTML/JavaScript e a preservação de dimensões, enquadramento, concorrência, deduplicação e gerenciamento de recursos. Contrastes medidos: texto principal 9,88:1; secundário 4,91:1; destaque 6,26:1; hover 8,12:1. Nenhum defeito funcional relacionado foi identificado. Resultado aprovado; 59 testes e `git diff --check` aprovados.
+
+A composição já não incluía identificação textual Chart.fm; isso foi preservado e não é regressão. Não há marca-d'água ou identificação textual no PNG documentada como funcionalidade. A Etapa 8 está aceita tecnicamente, aguardando versionamento. A homologação funcional, estética e responsiva e as medições reais de desempenho permanecem pendentes. A Etapa 9 é a próxima etapa.

@@ -1,6 +1,29 @@
 (function (root) {
   'use strict';
   const Core = typeof module !== 'undefined' && module.exports ? require('./chart-core.js') : root.ChartCore;
+
+  function designTokens() {
+    let computed;
+    try {
+      if (typeof document !== 'undefined' && typeof getComputedStyle === 'function') computed = getComputedStyle(document.documentElement);
+    } catch { /* Keep export usable when CSSOM is unavailable. */ }
+    const read = (name, fallback) => computed?.getPropertyValue(name).trim() || fallback;
+    return {
+      background: read('--color-surface', '#fff9fc'),
+      text: read('--color-ink', '#493c50'),
+      secondaryText: read('--color-ink-soft', '#766a7b'),
+      accent: read('--color-rose-strong', '#914467'),
+      fontFamily: read('--font-body', 'system-ui, sans-serif'),
+      placeholders: {
+        background: read('--color-rose-soft', '#e9b8d1'),
+        record: read('--color-ink', '#493c50'),
+        groove: read('--color-ink-soft', '#766a7b'),
+        center: read('--color-rose-soft', '#e9b8d1'),
+        emptyCell: read('--color-surface', '#fff9fc'),
+        emptyText: read('--color-ink-soft', '#766a7b')
+      }
+    };
+  }
   const abortError = () => new DOMException('Exportação cancelada.', 'AbortError');
 
   // CORS failures and timeouts resolve to a local placeholder, never a tainted canvas.
@@ -57,13 +80,13 @@
     return lines;
   }
 
-  function placeholder(ctx, x, y, size) {
-    ctx.fillStyle = '#ecd7e4'; ctx.fillRect(x, y, size, size);
+  function placeholder(ctx, x, y, size, colors) {
+    ctx.fillStyle = colors.background; ctx.fillRect(x, y, size, size);
     const cx = x + size / 2, cy = y + size / 2;
-    ctx.fillStyle = '#b86186'; ctx.beginPath(); ctx.arc(cx, cy, size * .33, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#dca7c3'; ctx.lineWidth = size * .012;
+    ctx.fillStyle = colors.record; ctx.beginPath(); ctx.arc(cx, cy, size * .33, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = colors.groove; ctx.lineWidth = size * .012;
     for (const radius of [.22, .28]) { ctx.beginPath(); ctx.arc(cx, cy, size * radius, 0, Math.PI * 2); ctx.stroke(); }
-    ctx.fillStyle = '#fae7ef'; ctx.beginPath(); ctx.arc(cx, cy, size * .09, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = colors.center; ctx.beginPath(); ctx.arc(cx, cy, size * .09, 0, Math.PI * 2); ctx.fill();
   }
 
   async function render(snapshot, options = {}) {
@@ -78,6 +101,7 @@
     const ctx = canvas.getContext('2d');
     if (!ctx) { canvas.width = canvas.height = 0; throw new Error('Não foi possível criar o PNG neste navegador.'); }
     const { margin, cell, gap, header, text, scale, logicalWidth, logicalHeight } = layout;
+    const visual = designTokens();
     const covers = new AbortController();
     const cancel = () => covers.abort();
     signal?.addEventListener('abort', cancel, { once: true });
@@ -86,10 +110,10 @@
     const remainingUses = new Map();
     try {
       ctx.scale(scale, scale);
-      ctx.fillStyle = '#fbf2f6'; ctx.fillRect(0, 0, logicalWidth, logicalHeight);
-      ctx.fillStyle = '#422c3b'; ctx.font = '600 32px system-ui, sans-serif';
+      ctx.fillStyle = visual.background; ctx.fillRect(0, 0, logicalWidth, logicalHeight);
+      ctx.fillStyle = visual.text; ctx.font = `600 32px ${visual.fontFamily}`;
       ctx.fillText(fitText(ctx, `@${snapshot.username}`, logicalWidth - margin * 2), margin, margin + 32);
-      ctx.font = '15px system-ui, sans-serif'; ctx.fillStyle = '#79616e';
+      ctx.font = `15px ${visual.fontFamily}`; ctx.fillStyle = visual.secondaryText;
       ctx.fillText(fitText(ctx, Core.PERIODS[snapshot.period], logicalWidth - margin * 2), margin, margin + 62);
       const albums = snapshot.albums.slice(0, snapshot.cols * snapshot.rows);
       for (const album of albums) if (album.image) {
@@ -101,19 +125,19 @@
         const { x, y } = position(index);
         const album = albums[index];
         if (!album) {
-          ctx.fillStyle = '#f2e6ed'; ctx.fillRect(x, y, cell, cell);
-          ctx.fillStyle = '#ac8b9d'; ctx.font = '24px system-ui, sans-serif'; ctx.fillText('—', x + cell / 2 - 12, y + cell / 2 + 8);
+          ctx.fillStyle = visual.placeholders.emptyCell; ctx.fillRect(x, y, cell, cell);
+          ctx.fillStyle = visual.placeholders.emptyText; ctx.font = `24px ${visual.fontFamily}`; ctx.fillText('—', x + cell / 2 - 12, y + cell / 2 + 8);
           continue;
         }
-        placeholder(ctx, x, y, cell);
-        ctx.fillStyle = '#a63e66'; ctx.font = '600 12px system-ui, sans-serif';
+        placeholder(ctx, x, y, cell, visual.placeholders);
+        ctx.fillStyle = visual.accent; ctx.font = `600 12px ${visual.fontFamily}`;
         ctx.fillText(`#${album.rank}`, x, y + cell + 17);
-        ctx.fillStyle = '#422c3b'; ctx.font = '600 17px system-ui, sans-serif';
+        ctx.fillStyle = visual.text; ctx.font = `600 17px ${visual.fontFamily}`;
         textLines(ctx, album.name, cell).forEach((line, lineIndex) => ctx.fillText(line, x, y + cell + 39 + lineIndex * 19));
-        ctx.fillStyle = '#79616e'; ctx.font = '15px system-ui, sans-serif';
+        ctx.fillStyle = visual.secondaryText; ctx.font = `15px ${visual.fontFamily}`;
         ctx.fillText(fitText(ctx, album.artist, cell), x, y + cell + 78);
       }
-      ctx.fillStyle = '#79616e'; ctx.font = '13px system-ui, sans-serif';
+      ctx.fillStyle = visual.secondaryText; ctx.font = `13px ${visual.fontFamily}`;
       ctx.fillText(fitText(ctx, `${snapshot.cols} × ${snapshot.rows} · ${albums.length} álbuns · Last.fm`, logicalWidth - margin * 2), margin, logicalHeight - margin);
       let next = 0, done = 0, missing = 0;
       const worker = async () => {

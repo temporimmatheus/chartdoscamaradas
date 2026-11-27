@@ -9,8 +9,9 @@ Este arquivo registra o trabalho realizado seguindo o plano de redesign vaporwav
 - Etapa 5: implementada, versionada e aceita tecnicamente no escopo verificado.
 - Etapa 6: cancelada por decisão de produto; nenhuma implementação experimental foi incorporada aos commits.
 - Etapa 7: próxima etapa — desempenho e cache.
-- Etapas 8 e 9: planejadas, ainda não iniciadas.
-- Homologação visual das Etapas 2 a 5: pendente.
+- Etapa 8: implementada e aceita tecnicamente no escopo verificado; aguardando versionamento.
+- Etapa 9: próxima etapa — homologação final.
+- Homologação funcional, estética e responsiva das etapas anteriores: pendente.
 
 ## Etapa 1 — diagnóstico e inventário
 
@@ -91,6 +92,7 @@ O navegador consulta o Last.fm diretamente com uma chave de API mantida no códi
 - Navegação por teclado e fechamento por Escape em navegador.
 - Verificação das safe areas e possíveis transbordamentos.
 - Integridade do PNG efetivamente baixado.
+- Medições reais de desempenho da exportação e uso de memória.
 
 ## Etapa 5 — simplificação das configurações
 
@@ -156,13 +158,27 @@ Os números são chamadas ao loader em cenários sintéticos; não representam t
 - Isolamento entre exportações simultâneas avaliado estaticamente, sem teste dedicado.
 - Estado oficial: Etapa 7 implementada e aceita tecnicamente no escopo verificado, aguardando versionamento. Não foram repetidos testes ou benchmarks nesta atualização documental.
 
+## Etapa 8 — polimento visual
+
+### Implementado e qualificado
+
+- OS-027 consolidou tokens cromáticos, refinou a tipografia secundária e os estados interativos, e integrou as cores e a família tipográfica do PNG aos tokens CSS com fallback.
+- Geometria e dimensões da exportação, deduplicação de imagens e comportamento existente foram preservados no escopo verificado.
+- Foram adicionados dois testes; 59 testes aprovados. Não houve validação visual em navegador.
+- OS-028 confirmou consistência cromática, hierarquia tipográfica, foco visível, estados interativos, breakpoints, alvos mobile e `prefers-reduced-motion` no escopo estático; contratos HTML/JavaScript e dimensões/enquadramento/concorrência/deduplicação/recursos preservados.
+- Contrastes verificados: texto principal 9,88:1; secundário 4,91:1; destaque 6,26:1; hover 8,12:1. Nenhum defeito funcional relacionado foi identificado.
+- 59 testes aprovados; `git diff --check` aprovado. Classificação: aprovado.
+- Não houve validação em navegador. A composição anterior já não incluía identificação textual Chart.fm; essa condição foi preservada e não constitui regressão. Não registrar marca-d'água ou identificação textual no PNG como recurso existente.
+- Estado oficial: Etapa 8 implementada e aceita tecnicamente, aguardando versionamento.
+
 ## Pendências preservadas
 
-- Homologação visual das Etapas 2 a 5, em desktop e mobile.
+- Homologação funcional, estética e responsiva das etapas anteriores, incluindo validação em navegador e dispositivos reais.
 - Navegação real por teclado e fechamento do diálogo por Escape em navegador.
 - Comportamento real de pinça e pan, geometria/limites de rolagem renderizados, seleção após gestos em dispositivos reais e preservação de rolagem, foco e escala no diálogo.
 - Verificação das safe areas e de possíveis transbordamentos.
 - Integridade do PNG efetivamente baixado.
+- Medições reais de desempenho da exportação e uso de memória.
 - Contraste da borda do botão secundário no hover, quando necessária à identificação do controle.
 - Problema preexistente de compartilhamento nativo.
 - Consistência entre as cores da interface e do PNG exportado.
@@ -173,9 +189,9 @@ Os números são chamadas ao loader em cenários sintéticos; não representam t
 | Etapa | Escopo do plano | Estado |
 |---|---|---|
 | 6 | Sistema de temas para o chart exportado | Cancelada por decisão de produto |
-| 7 | Desempenho, cache e organização técnica necessária | Implementada e aceita tecnicamente; aguardando versionamento |
-| 8 | Polimento visual | Não iniciada |
-| 9 | Validação desktop/mobile, tamanhos, API, exportação e acessibilidade | Não iniciada |
+| 7 | Desempenho e cache | Implementada, versionada e aceita tecnicamente |
+| 8 | Polimento visual | Implementada e aceita tecnicamente; aguardando versionamento |
+| 9 | Homologação final funcional, estética e responsiva | Próxima etapa; não iniciada |
 
 ## Critério para atualizar este registro
 

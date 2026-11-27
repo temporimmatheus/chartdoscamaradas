@@ -1,9 +1,18 @@
 const test=require('node:test');const assert=require('node:assert/strict');
+const fs=require('node:fs');const path=require('node:path');
 const Exporter=require('../chart-export.js');
 const Core=require('../chart-core.js');
 function canvas(){const calls=[];const ctx=new Proxy({measureText:s=>({width:String(s).length*8})},{get(target,key){return target[key]||((...args)=>calls.push([key,...args]))}});return {width:0,height:0,calls,getContext:()=>ctx};}
 const snapshot={username:'user',period:'1month',cols:5,rows:5,albums:Array.from({length:25},(_,i)=>({rank:i+1,name:'Album '+i,artist:'Artist',image:'https://example.com/'+i}))};
 function measuredCanvas(){let operations=0;const drawings=[];const ctx=new Proxy({measureText:s=>({width:String(s).length*8})},{get(target,key){return target[key]||((...args)=>{operations++;if(key==='drawImage')drawings.push(args)})}});return {canvas:{width:0,height:0,getContext:()=>ctx},drawings,operations:()=>operations};}
+function styledCanvas(){const state={},fillRects=[],fills=[],strokes=[],texts=[];const ctx=new Proxy({measureText:s=>({width:String(s).length*8})},{
+  get(target,key){if(key in target)return target[key];return(...args)=>{
+    if(key==='fillRect')fillRects.push({color:state.fillStyle,args});
+    if(key==='fill')fills.push(state.fillStyle);
+    if(key==='stroke')strokes.push(state.strokeStyle);
+    if(key==='fillText')texts.push({text:args[0],color:state.fillStyle,font:state.font});
+  }},set(target,key,value){state[key]=value;return true}
+});return {canvas:{width:0,height:0,getContext:()=>ctx},fillRects,fills,strokes,texts};}
 function duplicateSnapshot(count,unique,cols,rows){return {username:'user',period:'1month',cols,rows,albums:Array.from({length:count},(_,i)=>({rank:i+1,name:'Album '+i,artist:'Artist',image:`https://example.com/cover/${i%unique}`}))};}
 test('cover failures produce a complete PNG layout with bounded parallel work',async()=>{
   let active=0,max=0,done=0;const output=canvas();
@@ -11,6 +20,34 @@ test('cover failures produce a complete PNG layout with bounded parallel work',a
   assert.equal(result.missing,25);assert.equal(done,25);assert.ok(max<=6);assert.ok(output.calls.some(c=>c[0]==='fillText'&&c[1]==='Album 0'));
   assert.ok(output.calls.some(c=>c[0]==='fillText'&&c[1]==='@user'));
   assert.ok(!output.calls.some(c=>c[0]==='fillText'&&c[1]==='chart.fm'));
+});
+test('PNG composition reads the interface palette and font tokens without changing its geometry',async()=>{
+  const css=fs.readFileSync(path.join(__dirname,'..','style.css'),'utf8');
+  const rootBlock=css.match(/:root\s*\{([^}]+)\}/s)[1];
+  const tokens=Object.fromEntries([...rootBlock.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map(([,name,value])=>[name,value.trim()]));
+  const previousDocument=globalThis.document,previousGetComputedStyle=globalThis.getComputedStyle;
+  globalThis.document={documentElement:{}};
+  globalThis.getComputedStyle=()=>({getPropertyValue:name=>tokens[name]||''});
+  const output=styledCanvas(),data={...snapshot,cols:2,rows:1,albums:[{rank:1,name:'Album',artist:'Artist',image:''}]};
+  try {
+    const result=await Exporter.render(data,{createCanvas:()=>output.canvas});
+    const layout=Core.exportLayout(2,1,'standard');
+    assert.deepEqual([output.canvas.width,output.canvas.height],[layout.width,layout.height]);
+    assert.equal(output.fillRects[0].color,tokens['--color-surface']);
+    assert.equal(output.fillRects[1].color,tokens['--color-rose-soft']);
+    assert.equal(output.fillRects[2].color,tokens['--color-surface']);
+    assert.deepEqual(output.fills,[tokens['--color-ink'],tokens['--color-rose-soft']]);
+    assert.deepEqual(output.strokes,[tokens['--color-ink-soft'],tokens['--color-ink-soft']]);
+    assert.equal(output.texts.find(item=>item.text==='@user').color,tokens['--color-ink']);
+    assert.equal(output.texts.find(item=>item.text==='#1').color,tokens['--color-rose-strong']);
+    assert.equal(output.texts.find(item=>item.text==='Artist').color,tokens['--color-ink-soft']);
+    assert.equal(output.texts.find(item=>item.text==='—').color,tokens['--color-ink-soft']);
+    assert.ok(output.texts.every(item=>item.font.includes(tokens['--font-body'])));
+    assert.deepEqual([result.layout.width,result.layout.height],[layout.width,layout.height]);
+  } finally {
+    if(previousDocument===undefined)delete globalThis.document;else globalThis.document=previousDocument;
+    if(previousGetComputedStyle===undefined)delete globalThis.getComputedStyle;else globalThis.getComputedStyle=previousGetComputedStyle;
+  }
 });
 test('non-square covers are cropped to a square',async()=>{
   const output=canvas();await Exporter.render({...snapshot,cols:1,rows:1,albums:snapshot.albums.slice(0,1)},{createCanvas:()=>output,imageLoader:async()=>({naturalWidth:400,naturalHeight:200})});
