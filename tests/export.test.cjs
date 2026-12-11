@@ -14,6 +14,10 @@ function styledCanvas(){const state={},fillRects=[],fills=[],strokes=[],texts=[]
   }},set(target,key,value){state[key]=value;return true}
 });return {canvas:{width:0,height:0,getContext:()=>ctx},fillRects,fills,strokes,texts};}
 function duplicateSnapshot(count,unique,cols,rows){return {username:'user',period:'1month',cols,rows,albums:Array.from({length:count},(_,i)=>({rank:i+1,name:'Album '+i,artist:'Artist',image:`https://example.com/cover/${i%unique}`}))};}
+function storyFixture(){return Core.storySnapshot({username:'listener',period:'1month',totalScrobbles:321,
+  topArtists:Array.from({length:5},(_,i)=>({name:`Artist ${i+1}`,playcount:String(50-i)})),
+  topTracks:Array.from({length:10},(_,i)=>({name:`Track ${i+1}`,artist:{name:`Artist ${i+1}`},playcount:String(20-i)})),
+  featuredAlbums:Array.from({length:4},(_,i)=>({rank:i+1,name:`Album ${i+1}`,artist:`Artist ${i+1}`,image:`https://example.com/story/${i}`}))});}
 test('cover failures produce a complete PNG layout with bounded parallel work',async()=>{
   let active=0,max=0,done=0;const output=canvas();
   const result=await Exporter.render(snapshot,{createCanvas:()=>output,imageLoader:async()=>{active++;max=Math.max(max,active);await new Promise(setImmediate);active--;return null},onProgress:()=>done++});
@@ -120,4 +124,34 @@ test('URL deduplication is scoped to one export and quality dimensions remain un
   await Exporter.render({...snapshot,cols:1,rows:1,albums:[{rank:1,name:'Again',artist:'Artist',image:'https://example.com/reused'}]},
     {createCanvas:canvas,imageLoader:async()=>{loads++;return {naturalWidth:300,naturalHeight:300}}});
   assert.equal(loads,7); // Six separate size/quality exports and one fresh export of the same URL.
+});
+test('Story SVG drives both the responsive preview and 9:16 PNG export',async()=>{
+  const story=storyFixture(),measure=canvas(),output=canvas();let rasterized='';
+  const createCanvas=(()=>{let calls=0;return()=>calls++?output:measure})();
+  const rendered=await Exporter.renderStory(story,{createCanvas,imageLoader:async()=>({width:200,height:100,naturalWidth:200,naturalHeight:100,close(){}}),
+    imageToDataURL:()=> 'data:image/jpeg;base64,Y292ZXI=',rasterize:async(svg,target)=>{rasterized=svg;target.svg=svg}});
+  assert.deepEqual([output.width,output.height],[900,1600]);assert.deepEqual([rendered.layout.width,rendered.layout.height],[900,1600]);
+  assert.equal(rendered.missing,0);assert.equal(rendered.svg,rasterized);assert.match(rendered.svg,/@listener/);
+  assert.match(rendered.svg,/scrobbles no per/);assert.match(rendered.svg,/top 10 m/);
+  assert.match(rendered.svg,/scrobbles<\/text>/);
+  assert.doesNotMatch(rendered.svg,/10 FAIXAS|DADOS DO LAST/);
+  assert.match(rendered.svg,/x="64" y="1092" width="372" height="74"/);
+  assert.match(rendered.svg,/x="464" y="1092" width="372" height="74"/);
+  assert.doesNotMatch(rendered.svg,/font-style="italic"/);
+  assert.equal((rendered.svg.match(/<image /g)||[]).length,4);assert.equal((rendered.svg.match(/<clipPath/g)||[]).length,4);
+  const measureHigh=canvas(),outputHigh=canvas();
+  const high=await Exporter.renderStory(story,{quality:'high',createCanvas:(()=>{let calls=0;return()=>calls++?outputHigh:measureHigh})(),
+    imageLoader:async()=>({width:200,height:100,naturalWidth:200,naturalHeight:100,close(){}}),imageToDataURL:()=> 'data:image/jpeg;base64,Y292ZXI=',rasterize:async(svg,target)=>{target.svg=svg}});
+  assert.deepEqual([outputHigh.width,outputHigh.height],[1350,2400]);assert.equal(high.svg,rendered.svg);
+  const preview=await Exporter.renderStory(story,{format:'svg',createCanvas:canvas,imageLoader:async()=>({width:200,height:100,naturalWidth:200,naturalHeight:100}),imageToDataURL:()=> 'data:image/jpeg;base64,Y292ZXI='});
+  assert.equal(preview.canvas,null);assert.equal(preview.svg.includes('chart.fm'),true);assert.equal(preview.svg,rendered.svg);
+});
+test('rasterizing a resolved Story SVG preserves embedded covers and standard/high output sizes',async()=>{
+  const svg='<svg><image href="data:image/png;base64,already-resolved"/></svg>',drawn=[],created=[];
+  const makeCanvas=()=>{const target=canvas();created.push(target);return target};
+  const standard=await Exporter.rasterizeStorySVG(svg,{createCanvas:makeCanvas,rasterize:async(source,target)=>drawn.push({source,width:target.width,height:target.height})});
+  const high=await Exporter.rasterizeStorySVG(svg,{quality:'high',createCanvas:makeCanvas,rasterize:async(source,target)=>drawn.push({source,width:target.width,height:target.height})});
+  assert.deepEqual(drawn,[{source:svg,width:900,height:1600},{source:svg,width:1350,height:2400}]);
+  assert.deepEqual([standard.layout.width,standard.layout.height],[900,1600]);assert.deepEqual([high.layout.width,high.layout.height],[1350,2400]);
+  assert.equal(created.length,2);assert.equal(standard.missing,0);assert.equal(high.missing,0);
 });

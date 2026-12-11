@@ -63,6 +63,58 @@
       width: Math.max(1, Math.floor(logicalWidth * scale)), height: Math.max(1, Math.floor(logicalHeight * scale)) };
   }
 
+  function storySnapshot(value) {
+    const username = String(value?.username || '').trim();
+    const period = value?.period;
+    if (!username || username.length > 100 || /[\s/?#\\]/u.test(username)) throw new Error('Informe um nome de usuário válido para o Story.');
+    if (!Object.hasOwn(PERIODS, period)) throw new Error('Escolha um período válido para o Story.');
+    const totalValue = value?.totalScrobbles;
+    const totalScrobbles = typeof totalValue === 'number' ? totalValue : /^\d+$/u.test(String(totalValue ?? '')) ? Number(totalValue) : NaN;
+    if (!Number.isSafeInteger(totalScrobbles) || totalScrobbles < 0) throw new Error('Total de scrobbles inválido para o Story.');
+    const imageURL = item => {
+      const images = Array.isArray(item?.image) ? item.image : [];
+      const preferred = ['extralarge', 'mega', 'large', 'medium', 'small']
+        .map(size => images.find(image => image?.size === size)?.['#text']);
+      return [...preferred, ...images.map(image => image?.['#text']), typeof item?.image === 'string' ? item.image : '']
+        .map(url => safeURL(url)).find(Boolean) || '';
+    };
+    const topArtists = (Array.isArray(value.topArtists) ? value.topArtists : []).slice(0, 5).flatMap((artist, index) => {
+      const name = typeof artist?.name === 'string' ? artist.name.trim() : '';
+      if (!name) return [];
+      return [{ rank: Number.parseInt(artist.rank ?? artist['@attr']?.rank, 10) || index + 1, name,
+        playcount: Math.max(0, Number.parseInt(artist.playcount, 10) || 0), url: safeURL(artist.url, true), image: imageURL(artist) }];
+    });
+    const topTracks = (Array.isArray(value.topTracks) ? value.topTracks : []).slice(0, 10).flatMap((track, index) => {
+      const name = typeof track?.name === 'string' ? track.name.trim() : '';
+      const artistValue = typeof track?.artist === 'string' ? track.artist : track?.artist?.name;
+      const artist = typeof artistValue === 'string' ? artistValue.trim() : '';
+      if (!name || !artist) return [];
+      return [{ rank: Number.parseInt(track.rank ?? track['@attr']?.rank, 10) || index + 1, name, artist,
+        playcount: Math.max(0, Number.parseInt(track.playcount, 10) || 0), url: safeURL(track.url, true), image: imageURL(track) }];
+    });
+    const featuredAlbums = (Array.isArray(value.featuredAlbums) ? value.featuredAlbums : []).slice(0, 5).flatMap((album, index) => {
+      const name = typeof album?.name === 'string' ? album.name.trim() : '';
+      const artistValue = typeof album?.artist === 'string' ? album.artist : album?.artist?.name;
+      const artist = typeof artistValue === 'string' ? artistValue.trim() : '';
+      if (!name || !artist) return [];
+      return [{ rank: Number.parseInt(album.rank, 10) || index + 1, name, artist,
+        playcount: Math.max(0, Number.parseInt(album.playcount, 10) || 0), url: safeURL(album.url, true), image: imageURL(album) }];
+    });
+    if (featuredAlbums.length < 3) throw new Error('São necessárias ao menos três capas para gerar o Story.');
+    return { version: 1, kind: 'story-summary', username, period, topArtists, topTracks, totalScrobbles, featuredAlbums };
+  }
+
+  function storyLayout(quality = 'standard') {
+    const scale = quality === 'high' ? 1.5 : 1;
+    const width = 900 * scale, height = 1600 * scale;
+    return { logicalWidth: 900, logicalHeight: 1600, scale, width, height, aspectRatio: '9:16' };
+  }
+
+  function storyFilename(snapshot) {
+    const username = String(snapshot.username || '').replace(/[^\p{L}\p{N}_.-]/gu, '_').slice(0, 100) || 'usuario';
+    return `lastfm-${username}-${snapshot.period}-recap.png`;
+  }
+
   function filename(snapshot) {
     const username = snapshot.username.replace(/[^\p{L}\p{N}_.-]/gu, '_').slice(0, 100) || 'usuario';
     return `lastfm-${username}-${snapshot.period}-${snapshot.cols}x${snapshot.rows}.png`;
@@ -99,7 +151,8 @@
     } catch { return defaults; }
   }
 
-  const api = { PERIODS, dimensions, config, identity, requestKey, matches, safeURL, normalizeAlbum, exportLayout, filename, createRequestGate, readPreferences };
+  const api = { PERIODS, dimensions, config, identity, requestKey, matches, safeURL, normalizeAlbum, exportLayout,
+    storySnapshot, storyLayout, storyFilename, filename, createRequestGate, readPreferences };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ChartCore = api;
 })(globalThis);

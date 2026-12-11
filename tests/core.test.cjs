@@ -33,6 +33,23 @@ test('configuration identity and filenames use the loaded chart', () => {
   assert.throws(()=>Core.config({...config,username:'https://last.fm/user/x'}));
   assert.throws(()=>Core.config({...config,period:'invalid'}));
 });
+test('Story Summary V1 snapshot normalizes and bounds its independent payload',()=>{
+  const makeAlbum=index=>({rank:index+1,name:`Album ${index}`,artist:`Artist ${index}`,image:`https://images.example/${index}.jpg`,playcount:'12',url:`https://www.last.fm/music/Artist+${index}/${index}`});
+  const snapshot=Core.storySnapshot({username:' Listener ',period:'3month',topArtists:Array.from({length:7},(_,i)=>({name:`Artist ${i}`,playcount:String(10-i),url:`https://www.last.fm/music/Artist+${i}`})),
+    topTracks:Array.from({length:12},(_,i)=>({name:`Track ${i}`,artist:{name:'Artist'},playcount:String(i),url:`https://www.last.fm/music/Artist/_/Track+${i}`})),
+    totalScrobbles:'247',featuredAlbums:Array.from({length:6},(_,i)=>makeAlbum(i))});
+  assert.equal(snapshot.kind,'story-summary');assert.equal(snapshot.version,1);assert.equal(snapshot.username,'Listener');assert.equal(snapshot.period,'3month');
+  assert.equal(snapshot.topArtists.length,5);assert.equal(snapshot.topTracks.length,10);assert.equal(snapshot.totalScrobbles,247);assert.equal(snapshot.featuredAlbums.length,5);
+  assert.equal(snapshot.topTracks[0].artist,'Artist');assert.equal(snapshot.featuredAlbums[0].image,'https://images.example/0.jpg');
+  assert.equal(Core.storyFilename(snapshot),'lastfm-Listener-3month-recap.png');
+  for(const quality of ['standard','high']) {
+    const layout=Core.storyLayout(quality);
+    assert.equal(layout.width*16,layout.height*9);assert.equal(layout.aspectRatio,'9:16');
+  }
+  assert.throws(()=>Core.storySnapshot({username:'user',period:'1month',totalScrobbles:0,featuredAlbums:[makeAlbum(0),makeAlbum(1)]}),/três capas/);
+  assert.throws(()=>Core.storySnapshot({username:'user',period:'1month',totalScrobbles:-1,featuredAlbums:[makeAlbum(0),makeAlbum(1),makeAlbum(2)]}),/Total de scrobbles/);
+  assert.equal(Core.exportLayout(3,3,'standard').width,1140,'the classic export layout remains independently available');
+});
 test('malformed or blocked saved preferences fall back safely', () => {
   assert.equal(Core.readPreferences({getItem(){throw new Error('blocked')}}).cols,5);
   assert.equal(Core.readPreferences({getItem:()=>'{broken'}).period,'1month');

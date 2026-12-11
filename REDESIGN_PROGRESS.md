@@ -206,3 +206,24 @@ Os números são chamadas ao loader em cenários sintéticos; não representam t
 ## Critério para atualizar este registro
 
 Marcar uma etapa como concluída somente depois de conferir os arquivos resultantes e registrar quais verificações foram realmente executadas. Não considerar os itens planejados ou pendentes de homologação como funcionalidades validadas. O aceite do Product Owner e a qualificação técnica não substituem evidências de testes práticos específicos.
+
+## Encerramento Recap V1 — OS-036 a OS-039
+
+### Entrega
+
+- Recap V1 implementado como formato editorial que coexiste com o chart clássico.
+- OS-036 a OS-038B consolidam a implementação, as correções e a qualificação da V1. Os resultados incluem correções de concorrência/cancelamento, preservação do último recap válido, proteção contra associação/exportação de dados de outra identidade e reutilização do SVG com capas incorporadas entre prévia, download e compartilhamento.
+- Suíte reportada: 80 testes aprovados.
+- O Product Owner homologou visualmente a Recap V1.
+- Hospedagem migrada para Cloudflare Pages. Endereço oficial: https://chart-fm.pages.dev/.
+- Desenvolvimento planejado da V1 encerrado; minutos ouvidos e gênero favorito permanecem como escopo futuro da V2.
+
+### Limitações de dados e validação
+
+- A contagem de scrobbles depende dos campos e da disponibilidade da API Last.fm. Para períodos paginados, o código calcula o total pela primeira e última página, pressupondo páginas intermediárias completas; a contagem pode ser imprecisa se os dados estiverem incompletos.
+- A paginação real do Last.fm não foi validada.
+- A homologação visual do Product Owner está registrada. Não inferir que todos os cenários práticos de navegador, rede, dispositivos ou integração foram individualmente executados sem evidência específica.
+
+## Preparação do commit de publicação
+
+Arquivos atualmente modificados que compõem a entrega documentada/código/testes: `README.md`, `REDESIGN_PROGRESS.md`, `chart-core.js`, `chart-export.js`, `index.html`, `lastfm.js`, `script.js`, `style.css`, `tests/api.test.cjs`, `tests/app.test.cjs`, `tests/core.test.cjs`, `tests/export.test.cjs` e `tests/markup.test.cjs`. O diretório não rastreado `.vscode/` foi excluído desta relação e não deverá ser versionado.

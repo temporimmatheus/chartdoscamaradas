@@ -20,17 +20,20 @@ function app(exporter,navigatorOptions={}){
     const element=new Element(match[1]);element.hidden=/\bhidden\b/.test(match[2]);els[match[3]]=element;
   }
   const presets=[3,5,10].map(n=>{const b=new Element('button');b.dataset.size=String(n);return b});
-  const pending=[],createdElements=[],window=new Element('window');window.scrollX=0;window.scrollY=0;window.scrollCalls=[];window.scrollTo=(x,y)=>{window.scrollCalls.push([x,y]);window.scrollX=x;window.scrollY=y};
+  const pending=[],storyPending=[],createdElements=[],window=new Element('window');window.scrollX=0;window.scrollY=0;window.scrollCalls=[];window.scrollTo=(x,y)=>{window.scrollCalls.push([x,y]);window.scrollX=x;window.scrollY=y};
   const body=new Element('body');
   const preferenceWrites=[];
   window.location={href:'https://example.com/chart'};
-  const context={ChartCore:Core,ChartZoom:require('../chart-zoom.js'),LastfmClient:{createClient:()=>({getAlbums:config=>new Promise((resolve,reject)=>pending.push({config,resolve,reject}))})},
+  const context={ChartCore:Core,ChartZoom:require('../chart-zoom.js'),LastfmClient:{createClient:()=>({getAlbums:config=>new Promise((resolve,reject)=>pending.push({config,resolve,reject})),
+    getStoryData:config=>new Promise((resolve,reject)=>storyPending.push({config,resolve,reject}))})},
     ChartExporter:exporter||{},document:{body,getElementById:id=>els[id],querySelectorAll:()=>presets,createElement:tag=>{const element=new Element(tag);createdElements.push(element);return element},createDocumentFragment:()=>new Element('#fragment')},
     localStorage:{getItem:()=>null,setItem:(key,value)=>preferenceWrites.push([key,value])},window,navigator:navigatorOptions,URL,AbortController,DOMException,Intl,console,File,Blob};
   vm.createContext(context);vm.runInContext(fs.readFileSync(require.resolve('../script.js'),'utf8'),context);
-  els.username.value='user';return {els,pending,presets,window,body,preferenceWrites,createdElements,context};
+  els.username.value='user';return {els,pending,storyPending,presets,window,body,preferenceWrites,createdElements,context};
 }
 async function generate(a,count=25){a.els['chart-form'].emit('submit');assert.ok(a.pending.length);a.pending.at(-1).resolve({albums:albums(count),total:count});await tick();}
+const storyData=(tag='Story')=>({topArtists:Array.from({length:5},(_,i)=>({name:`${tag} artist ${i+1}`,playcount:String(50-i)})),
+  topTracks:Array.from({length:10},(_,i)=>({name:`${tag} track ${i+1}`,artist:{name:`Artist ${i+1}`},playcount:String(20-i)})),totalScrobbles:4321});
 function zoomTo(a,percent=150){
   const viewport=a.els['chart-container'];
   const pointer=(type,id,x,y)=>viewport.emit(type,{pointerId:id,pointerType:'touch',button:0,clientX:x,clientY:y});
@@ -197,6 +200,136 @@ test('unsupported image sharing downloads the generated chart instead of sharing
   const desktopDownload=desktop.createdElements.filter(element=>element.tag==='a').at(-1);
   assert.equal(desktopDownload.download,'lastfm-user-1month-5x5.png');assert.equal(desktopDownload.clicked,1);
   assert.match(desktop.els.status.textContent,/PNG baixado/);
+});
+test('Story and classic PNG exports coexist without changing the classic chart',async()=>{
+  let classicSnapshot,storySnapshot;
+  const exporter={render:async snapshot=>{classicSnapshot=snapshot;return {canvas:{width:1000,height:1500},missing:0}},
+    renderStory:async snapshot=>{storySnapshot=snapshot;const layout=Core.storyLayout('standard');return {svg:'<svg></svg>',canvas:{width:layout.width,height:layout.height},layout,missing:0}},
+    toBlob:async canvas=>new Blob([`${canvas.width}x${canvas.height}`],{type:'image/png'})};
+  const a=app(exporter);await generate(a,25);
+  const storyRequest=a.context.window.ChartStory.generate({featuredCount:3});
+  assert.equal(a.storyPending.at(-1).config.username,'user');assert.equal(a.storyPending.at(-1).config.period,'1month');
+  a.storyPending.at(-1).resolve(storyData());
+  const story=await storyRequest;
+  assert.equal(story.version,1);assert.equal(story.kind,'story-summary');assert.equal(story.topArtists.length,5);
+  assert.equal(story.topTracks.length,10);assert.equal(story.totalScrobbles,4321);assert.equal(story.featuredAlbums.length,3);
+  story.topArtists[0].name='mutated';assert.equal(a.context.window.ChartStory.getSnapshot().topArtists[0].name,'Story artist 1');
+  const exported=await a.context.window.ChartStory.exportPNG();
+  assert.equal(exported.filename,'lastfm-user-1month-recap.png');assert.deepEqual(exported.layout,Core.storyLayout('standard'));
+  assert.equal(storySnapshot.username,'user');assert.equal(storySnapshot.featuredAlbums.length,3);
+  a.els['export-btn'].click();await tick();await tick();
+  assert.equal(classicSnapshot.cols,5);assert.equal(classicSnapshot.rows,5);assert.equal(classicSnapshot.albums.length,25);
+  assert.equal(a.els['chart-grid'].children.length,25);
+});
+test('Story data uses requested user and period and input changes invalidate its snapshot',async()=>{
+  const a=app();await generate(a,25);
+  const request=a.context.window.ChartStory.generate({username:'other-user',period:'7day',featuredCount:4});
+  assert.equal(a.pending.at(-1).config.limit,4);assert.equal(a.pending.at(-1).config.username,'other-user');
+  assert.equal(a.storyPending.at(-1).config.username,'other-user');assert.equal(a.storyPending.at(-1).config.period,'7day');
+  a.pending.at(-1).resolve({albums:albums(4),total:4});a.storyPending.at(-1).resolve(storyData('Weekly'));const snapshot=await request;
+  assert.equal(snapshot.username,'other-user');assert.equal(snapshot.period,'7day');assert.equal(snapshot.featuredAlbums.length,4);
+  a.els.username.value='edited-user';a.els.username.emit('input');
+  assert.equal(a.context.window.ChartStory.getSnapshot(),null);
+});
+test('changing the selected period invalidates the previous Story snapshot',async()=>{
+  const a=app();await generate(a,25);
+  const request=a.context.window.ChartStory.generate();a.storyPending.at(-1).resolve(storyData());await request;
+  a.els.period.value='7day';a.els.period.emit('change');
+  assert.equal(a.context.window.ChartStory.getSnapshot(),null);
+  a.pending.at(-1).resolve({albums:albums(25),total:25});await tick();
+});
+test('new Story generation cancels and rejects stale results',async()=>{
+  const a=app();await generate(a,25);
+  const oldRequest=a.context.window.ChartStory.generate();const oldPending=a.storyPending.at(-1);
+  const oldRejected=assert.rejects(oldRequest,{name:'AbortError'});
+  const currentRequest=a.context.window.ChartStory.generate();const currentPending=a.storyPending.at(-1);
+  assert.equal(oldPending.config.signal.aborted,true);
+  currentPending.resolve(storyData('Current'));
+  assert.equal((await currentRequest).topArtists[0].name,'Current artist 1');
+  oldPending.resolve(storyData('Stale'));await oldRejected;
+  assert.equal(a.context.window.ChartStory.getSnapshot().topArtists[0].name,'Current artist 1');
+});
+test('format selector swaps the settings and preview, exports Story, and restores the classic chart',async()=>{
+  let renderedStory,exportQuality;
+  const exporter={render:async snapshot=>({canvas:{width:900,height:900},missing:0}),
+    renderStory:async (snapshot,options)=>{renderedStory=snapshot;if(options.format!=='svg')exportQuality=options.quality;const canvas=new Element('canvas');canvas.width=900;canvas.height=1600;return {svg:'<svg></svg>',canvas,layout:Core.storyLayout('standard'),missing:0}},
+    toBlob:async canvas=>new Blob([`${canvas.width}x${canvas.height}`],{type:'image/png'})};
+  const a=app(exporter);await generate(a,25);a.els['chart-container'].scrollLeft=42;
+  const classicGrid=a.els['chart-grid'];
+  a.els['format-story'].click();
+  assert.equal(a.els['classic-options'].hidden,true);assert.equal(a.els['format-story'].getAttribute('aria-pressed'),'true');
+  assert.equal(a.els['chart-stage'].hidden,true);assert.equal(a.els['story-stage'].hidden,false);
+  a.els['chart-form'].emit('submit');assert.equal(a.storyPending.length,1);a.storyPending[0].resolve(storyData());await tick();await tick();
+  assert.equal(a.els['story-stage'].children[0].tag,'img');assert.match(a.els['story-stage'].children[0].alt,/recap de @user/);assert.match(a.els['story-stage'].children[0].src,/^blob:/);
+  assert.equal(a.els['export-btn'].disabled,false);assert.equal(renderedStory.featuredAlbums.length,5);
+  a.els['export-btn'].click();await tick();await tick();
+  assert.equal(exportQuality,'high');
+  assert.match(a.createdElements.at(-1).download,/recap\.png$/);
+  a.els['format-classic'].click();
+  assert.equal(a.els['classic-options'].hidden,false);assert.equal(a.els['chart-stage'].hidden,false);
+  assert.equal(a.els['chart-grid'],classicGrid);assert.equal(a.els['chart-grid'].children.length,25);
+  assert.equal(a.els['chart-container'].scrollLeft,42);
+  assert.equal(a.els['format-classic'].getAttribute('aria-pressed'),'true');
+});
+test('Story mode reports insufficient lists and keeps export unavailable',async()=>{
+  const a=app({renderStory:async()=>{throw new Error('must not render incomplete data')}});await generate(a,25);
+  a.els['format-story'].click();a.els['chart-form'].emit('submit');
+  a.storyPending[0].resolve({topArtists:storyData().topArtists.slice(0,3),topTracks:storyData().topTracks,totalScrobbles:42});
+  await tick();await tick();
+  assert.match(a.els.error.textContent,/dados suficientes/);assert.equal(a.els['export-btn'].disabled,true);
+  assert.equal(a.els['story-stage'].children[0],a.els['story-empty']);
+});
+test('Story period changes cancel prior work and allow the newest rapid request to win',async()=>{
+  const a=app({renderStory:async snapshot=>({svg:`<svg>${snapshot.topArtists[0].name}</svg>`,canvas:null,layout:Core.storyLayout('standard'),missing:0})});a.els['format-story'].click();a.els['chart-form'].emit('submit');
+  assert.equal(a.storyPending.length,1);
+  a.els.period.value='7day';a.els.period.emit('change');
+  assert.equal(a.storyPending.length,2);assert.equal(a.storyPending[0].config.signal.aborted,true);
+  a.els.period.value='3month';a.els.period.emit('change');
+  assert.equal(a.storyPending.length,3);assert.equal(a.storyPending[1].config.signal.aborted,true);
+  a.pending[2].resolve({albums:albums(5),total:5});a.storyPending[2].resolve(storyData('Newest'));await tick();await tick();
+  a.pending[0].resolve({albums:albums(5),total:5});a.storyPending[0].resolve(storyData('Oldest'));await tick();
+  a.pending[1].resolve({albums:albums(5),total:5});a.storyPending[1].resolve(storyData('Middle'));await tick();
+  assert.match(a.els['story-stage'].children[0]?.alt||a.els.error.textContent,/Newest artist 1/);
+  assert.equal(a.els['export-btn'].disabled,false);
+});
+test('changing user during Story work hides the old identity and exports only the replacement',async()=>{
+  const a=app({renderStory:async snapshot=>({svg:`<svg>${snapshot.username}</svg>`,canvas:null,layout:Core.storyLayout('standard'),missing:0})});
+  a.els['format-story'].click();a.els['chart-form'].emit('submit');
+  a.els.username.value='different-user';a.els.username.emit('input');
+  assert.equal(a.storyPending[0].config.signal.aborted,true);assert.equal(a.els['export-btn'].disabled,true);
+  a.els['chart-form'].emit('submit');assert.equal(a.storyPending[1].config.username,'different-user');
+  a.pending[1].resolve({albums:albums(5),total:5});a.storyPending[1].resolve(storyData('New user'));await tick();await tick();
+  a.pending[0].resolve({albums:albums(5),total:5});a.storyPending[0].resolve(storyData('Old user'));await tick();
+  assert.match(a.els['story-stage'].children[0].alt,/different-user/);
+  assert.equal(a.els['export-btn'].disabled,false);
+});
+test('canceling Story generation unlocks controls and a new request can complete',async()=>{
+  const a=app({renderStory:async snapshot=>({svg:`<svg>${snapshot.topArtists[0].name}</svg>`,canvas:null,layout:Core.storyLayout('standard'),missing:0})});a.els['format-story'].click();a.els['chart-form'].emit('submit');
+  const first=a.storyPending[0];a.els['cancel-export'].click();
+  assert.equal(first.config.signal.aborted,true);assert.equal(a.els['fetch-btn'].disabled,false);
+  a.els['chart-form'].emit('submit');assert.equal(a.storyPending.length,2);
+  a.pending[1].resolve({albums:albums(5),total:5});a.storyPending[1].resolve(storyData('After cancel'));await tick();await tick();
+  assert.match(a.els['story-stage'].children[0]?.alt||a.els.error.textContent,/After cancel artist 1/);
+});
+test('failed same-identity Story refresh preserves the last valid preview and export snapshot',async()=>{
+  const exporter={renderStory:async snapshot=>({svg:`<svg>${snapshot.topArtists[0].name}</svg>`,canvas:null,layout:Core.storyLayout('standard'),missing:0}),
+    rasterizeStorySVG:async(svg,{quality})=>({canvas:{width:quality==='high'?1350:900,height:quality==='high'?2400:1600},layout:Core.storyLayout(quality),missing:0}),
+    toBlob:async canvas=>new Blob([`${canvas.width}x${canvas.height}`],{type:'image/png'})};
+  const a=app(exporter);a.els['format-story'].click();a.els['chart-form'].emit('submit');a.pending[0].resolve({albums:albums(5),total:5});a.storyPending[0].resolve(storyData('Valid'));await tick();await tick();
+  const image=a.els['story-stage'].children[0],src=image.src;a.els['retry-btn'].click();a.storyPending[1].reject(new Error('offline'));await tick();
+  assert.equal(a.els['story-stage'].children[0],image);assert.equal(image.src,src);assert.equal(a.els['export-btn'].disabled,false);
+  assert.equal(a.context.window.ChartStory.getSnapshot().topArtists[0].name,'Valid artist 1');
+  assert.match(a.els.status.textContent,/última versão válida/);
+});
+test('Story preview, download and share reuse one resolved SVG instead of loading covers again',async()=>{
+  const rasterized=[],shared=[];let imageLoads=0;
+  const exporter={renderStory:async()=>{imageLoads+=5;return {svg:'<svg><image href="data:image/png;base64,cover"/></svg>',canvas:null,layout:Core.storyLayout('standard'),missing:0}},
+    rasterizeStorySVG:async(svg,{quality})=>{rasterized.push({svg,quality});return {canvas:{width:quality==='high'?1350:900,height:quality==='high'?2400:1600},layout:Core.storyLayout(quality),missing:0}},
+    toBlob:async canvas=>new Blob([`${canvas.width}x${canvas.height}`],{type:'image/png'})};
+  const a=app(exporter,{share:async payload=>shared.push(payload),canShare:()=>true});a.els['format-story'].click();a.els['chart-form'].emit('submit');a.pending[0].resolve({albums:albums(5),total:5});a.storyPending[0].resolve(storyData());await tick();await tick();
+  a.els['export-btn'].click();await tick();await tick();a.els['share-btn'].click();await tick();await tick();
+  assert.equal(imageLoads,5);assert.equal(rasterized.length,2);assert.deepEqual(rasterized.map(item=>item.svg),['<svg><image href="data:image/png;base64,cover"/></svg>','<svg><image href="data:image/png;base64,cover"/></svg>']);
+  assert.ok(rasterized.every(item=>item.quality==='high'));assert.equal(shared.length,1);assert.equal(shared[0].files[0].type,'image/png');
 });
 test('export is exclusive, preserves identity, and enables download',async()=>{
   let resolve,renders=0;const a=app({render:()=>{renders++;return new Promise(r=>{resolve=r})},toBlob:async()=>new Blob(['PNG'],{type:'image/png'})});

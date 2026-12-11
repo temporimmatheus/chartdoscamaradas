@@ -2,6 +2,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const {createClient}=require('../lastfm.js');
 const response=top=>({ok:true,json:async()=>({topalbums:top})});
+const resourceResponse=(key,value)=>({ok:true,json:async()=>({[key]:value})});
 const album=i=>({name:`Album ${i}`,artist:{name:'Artist'},image:[],playcount:'1'});
 test('growing a chart obtains missing albums and shrinking uses cached data',async()=>{
   const calls=[];const client=createClient({apiKey:'test',fetchImpl:async url=>{
@@ -53,4 +54,62 @@ test('cache expires and explicit refresh bypasses it',async()=>{
   await client.getAlbums(input);await client.getAlbums(input);assert.equal(calls,1);
   now=101;await client.getAlbums(input);assert.equal(calls,2);
   await client.getAlbums({...input,refresh:true});assert.equal(calls,3);
+});
+test('Story API fetches top artists, top tracks and lifetime scrobbles with a bounded cache',async()=>{
+  const calls=[];const client=createClient({apiKey:'test',fetchImpl:async url=>{
+    const q=new URL(url).searchParams,method=q.get('method');calls.push({method,user:q.get('user'),period:q.get('period'),limit:q.get('limit')});
+    if(method==='user.gettopartists')return resourceResponse('topartists',{artist:[{name:'A'}]});
+    if(method==='user.gettoptracks')return resourceResponse('toptracks',{track:[{name:'T'}]});
+    if(method==='user.getinfo')return resourceResponse('user',{playcount:'1234'});
+    throw new Error(`Unexpected method ${method}`);
+  }});
+  const input={username:'listener',period:'overall'};
+  const result=await client.getStoryData(input);
+  assert.deepEqual(calls.map(call=>call.method),['user.gettopartists','user.gettoptracks','user.getinfo']);
+  assert.ok(calls.slice(0,2).every(call=>call.user==='listener'&&call.period==='overall'));
+  assert.equal(calls[0].limit,'5');assert.equal(calls[1].limit,'10');assert.equal(result.totalScrobbles,1234);
+  result.topArtists[0].name='mutated';
+  const cached=await client.getStoryData(input);
+  assert.equal(cached.cached,true);assert.equal(cached.topArtists[0].name,'A');assert.equal(calls.length,3);
+  await client.getStoryData({...input,username:'another'});assert.equal(calls.length,6);
+});
+test('period Story scrobble totals use UTC windows and recent-track pagination',async()=>{
+  const now=Date.UTC(2026,11,11,12),calls=[];
+  const client=createClient({apiKey:'test',now:()=>now,fetchImpl:async url=>{
+    const q=new URL(url).searchParams,method=q.get('method'),page=q.get('page');calls.push(q);
+    if(method==='user.gettopartists')return resourceResponse('topartists',{artist:[]});
+    if(method==='user.gettoptracks')return resourceResponse('toptracks',{track:[]});
+    if(method==='user.getrecenttracks') {
+      if(page==='1')return resourceResponse('recenttracks',{'@attr':{totalPages:'2',perPage:'200'},track:[{nowplaying:'true'}]});
+      return resourceResponse('recenttracks',{'@attr':{totalPages:'2',perPage:'200'},track:Array.from({length:4},()=>({name:'scrobble'}))});
+    }
+    throw new Error(`Unexpected method ${method}`);
+  }});
+  const result=await client.getStoryData({username:'listener',period:'1month'});
+  assert.equal(result.totalScrobbles,203);
+  const recent=calls.filter(q=>q.get('method')==='user.getrecenttracks');
+  assert.deepEqual(recent.map(q=>q.get('page')),['1','2']);
+  assert.equal(recent[0].get('from'),String(Math.floor(Date.UTC(2026,10,11,12)/1000)));
+  assert.equal(recent[0].get('to'),String(Math.floor(now/1000)));
+  assert.ok(calls.filter(q=>['user.gettopartists','user.gettoptracks'].includes(q.get('method'))).every(q=>q.get('period')==='1month'));
+});
+test('an aborted Story request does not cache a late API response',async()=>{
+  const pending=[];let calls=0;
+  const client=createClient({apiKey:'test',fetchImpl:(url,options)=>{calls++;return new Promise(resolve=>pending.push({url,options,resolve}))}});
+  const controller=new AbortController();const request=client.getStoryData({username:'listener',period:'overall',signal:controller.signal});
+  assert.equal(calls,3);controller.abort();
+  for(const entry of pending) {
+    const method=new URL(entry.url).searchParams.get('method');
+    const data=method==='user.gettopartists'?{topartists:{artist:[]}}:method==='user.gettoptracks'?{toptracks:{track:[]}}:{user:{playcount:'1'}};
+    entry.resolve({ok:true,json:async()=>data});
+  }
+  await assert.rejects(request,{name:'AbortError'});
+  pending.length=0;
+  const next=client.getStoryData({username:'listener',period:'overall'});assert.equal(calls,6);
+  for(const entry of pending) {
+    const method=new URL(entry.url).searchParams.get('method');
+    const data=method==='user.gettopartists'?{topartists:{artist:[]}}:method==='user.gettoptracks'?{toptracks:{track:[]}}:{user:{playcount:'1'}};
+    entry.resolve({ok:true,json:async()=>data});
+  }
+  assert.equal((await next).totalScrobbles,1);
 });

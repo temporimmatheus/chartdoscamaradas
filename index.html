@@ -38,6 +38,13 @@
             <fieldset id="settings-fields">
               <legend class="sr-only">configurações do chart</legend>
               <div class="field">
+                <span id="format-label" class="field-label">formato</span>
+                <div class="format-switch" role="group" aria-labelledby="format-label">
+                  <button id="format-classic" class="format-option" type="button" aria-pressed="true">chart</button>
+                  <button id="format-story" class="format-option" type="button" aria-pressed="false">recap</button>
+                </div>
+              </div>
+              <div class="field">
                 <label for="username">seu usuário no last.fm</label>
                 <input id="username" name="username" type="text" placeholder="seuusuario" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="100" required>
               </div>
@@ -52,9 +59,9 @@
                   <option value="overall">desde sempre</option>
                 </select>
               </div>
-              <div class="field">
-                <span id="format-label" class="field-label">tamanho do chart</span>
-                <div class="presets" role="group" aria-labelledby="format-label">
+              <div id="classic-options" class="field">
+                <span id="classic-size-label" class="field-label">tamanho do chart</span>
+                <div class="presets" role="group" aria-label="tamanho do chart">
                   <button type="button" data-size="3" aria-pressed="false">3 × 3</button>
                   <button type="button" data-size="5" aria-pressed="true">5 × 5</button>
                   <button type="button" data-size="10" aria-pressed="false">10 × 10</button>
@@ -85,6 +92,9 @@
               <p id="empty-description">preencha seu usuário para começar.</p>
             </div>
             <div id="chart-stage" class="chart-stage" hidden><div id="chart-grid" class="chart-grid" role="list" aria-label="álbuns mais ouvidos" hidden></div></div>
+            <div id="story-stage" class="story-stage" hidden>
+              <div id="story-empty" class="story-empty" role="status">selecione “story” e gere sua retrospectiva vertical.</div>
+            </div>
           </div>
         </section>
       </div>

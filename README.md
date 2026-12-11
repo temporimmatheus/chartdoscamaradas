@@ -4,7 +4,7 @@ Aplicação estática para montar charts com os álbuns mais ouvidos de um perfi
 
 ## Usar
 
-Abra `index.html` ou sirva a pasta em um servidor estático. Para publicar, envie os arquivos da raiz e a pasta `assets` juntos. Não há compilação nem dependências de produção para instalar.
+Versão hospedada oficialmente em [https://chart-fm.pages.dev/](https://chart-fm.pages.dev/) via Cloudflare Pages. Para desenvolvimento local, abra `index.html` ou sirva a pasta em um servidor estático. Não há compilação nem dependências de produção para instalar.
 
 Após atualizar uma instalação existente, recarregue a página. As referências aos scripts e ao CSS incluem uma versão para evitar a combinação de arquivos antigos com a nova interface.
 
@@ -128,3 +128,17 @@ A suíte final reportou 59 testes aprovados e nenhuma falha. O Product Owner apr
 Os cinco checkpoints funcionais consolidados são: 01, design system e redesign desktop (Etapas 2–3); 02, redesign mobile e zoom (Etapa 4); 03, simplificação das configurações (Etapa 5); 04, otimização da exportação (Etapa 7); 05, polimento visual (Etapa 8). A Etapa 6 (temas do chart) e o tema escuro da interface permanecem cancelados.
 
 A aprovação do Product Owner não equivale à homologação independente de todos os cenários em navegador. Não se declaram executados testes práticos individuais sem evidência. Permanecem pendentes a homologação funcional, estética e responsiva em navegador e dispositivos reais e as medições reais de desempenho e memória. O benchmark da Etapa 7 demonstrou redução de chamadas ao loader em cenários sintéticos (de 0% a 99%, conforme repetição de URLs); não mediu tráfego HTTP nem tempo real de exportação.
+## Recap V1 e chart clássico
+
+O Recap V1 foi incorporado ao Chart.fm como uma composição editorial alternativa, coexistindo com o chart clássico. O usuário escolhe entre gerar um chart de álbuns no formato clássico ou um recap visual com os principais artistas e músicas do período, contagens de scrobbles e álbuns destacados. Os fluxos mantêm geração, prévia, download e compartilhamento da composição compatível.
+
+A contagem de scrobbles depende dos dados e metadados da API do Last.fm. Para períodos recentes paginados, o cálculo usa os totais observados na primeira e na última página e pressupõe páginas intermediárias completas; casos com dados incompletos podem produzir estimativa imprecisa. A paginação real do Last.fm não foi validada nesta homologação.
+
+## Encerramento da Recap V1 — OS-036 a OS-038B
+
+- A OS-036 iniciou a implementação da Recap V1; as OS-036 a OS-038B consolidaram implementação, correções de concorrência/cancelamento, preservação do último recap válido, proteção de identidade entre consultas e reutilização dos recursos gráficos entre prévia, download e compartilhamento.
+- Foram registrados 80 testes aprovados.
+- O Product Owner realizou e aprovou a homologação visual da Recap V1.
+- Limitações mantidas: contagem de scrobbles sujeita à cobertura da API, paginação real do Last.fm sem validação e demais cenários práticos que não tenham evidência individual registrada.
+
+A hospedagem foi migrada para Cloudflare Pages; o endereço oficial é [https://chart-fm.pages.dev/](https://chart-fm.pages.dev/). Minutos ouvidos e gênero favorito permanecem no escopo futuro da V2.

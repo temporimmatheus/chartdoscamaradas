@@ -25,6 +25,15 @@ test('the page keeps chart.fm as its sole primary heading and removes the intro 
   assert.match(css,/\.site-header h1\s*\{/);
   assert.doesNotMatch(css,/\.intro\s*\{|^h1\s*\{/m);
 });
+test('format selection and Story preview controls are present and accessible',()=>{
+  for(const id of ['format-classic','format-story','classic-options','story-stage','story-empty'])assert.match(html,new RegExp(`\\bid="${id}"`));
+  assert.match(html,/role="group" aria-labelledby="format-label"/);
+  assert.match(html,/<button id="format-classic"[^>]*aria-pressed="true"/);
+  assert.match(html,/<button id="format-story"[^>]*aria-pressed="false"/);
+  const script=fs.readFileSync(path.join(root,'script.js'),'utf8');
+  assert.match(script,/window\.ChartStory\.generate/);assert.match(script,/window\.ChartStory\.exportPNG/);
+  assert.match(script,/ChartExporter\.renderStory/);
+});
 test('preview has no visual zoom controls and exposes keyboard zoom on the chart',()=>{
   for(const id of ['zoom-out','zoom-in','zoom-reset'])assert.doesNotMatch(html,new RegExp(`\\bid="${id}"`));
   assert.doesNotMatch(html,/ajustar à tela|id="view-detail"|zoom-level|zoom-controls/);
